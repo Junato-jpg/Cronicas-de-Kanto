@@ -1,0 +1,1586 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PokeRol Kanto — Gestor de Campaña (12 Pestañas · Shiny · Dados)</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --panel: #1e293b;
+      --panel-2: #0b1220;
+      --border: #334155;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #ef4444;
+      --accent-2: #38bdf8;
+      --gold: #facc15;
+      --green: #22c55e;
+      --purple: #a855f7;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+    }
+    header {
+      background: linear-gradient(90deg, #7f1d1d, #1e293b 55%, #0f172a);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+      justify-content: space-between;
+      position: sticky;
+      top: 0;
+      z-index: 30;
+    }
+    header h1 { margin: 0; font-size: 1.15rem; display: flex; align-items: center; gap: 8px; }
+    .pill {
+      background: rgba(255,255,255,0.1);
+      border: 1px solid rgba(255,255,255,0.18);
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      color: #e2e8f0;
+    }
+    nav {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      padding: 10px 20px;
+      background: var(--panel-2);
+      border-bottom: 1px solid var(--border);
+    }
+    nav button {
+      background: var(--panel);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 7px 12px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 0.88rem;
+      font-weight: 600;
+    }
+    nav button.active { background: var(--accent); border-color: #fca5a5; color: #fff; }
+    main { max-width: 1360px; margin: 0 auto; padding: 18px 20px 60px; }
+    .tab { display: none; }
+    .tab.active { display: block; }
+    .grid { display: grid; gap: 14px; }
+    .grid-2 { grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); }
+    .grid-3 { grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
+    .grid-4 { grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+    }
+    .card h2, .card h3 { margin: 0 0 10px; font-size: 1rem; }
+    .muted { color: var(--muted); font-size: 0.86rem; }
+    .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    input, select, textarea {
+      background: var(--panel-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 7px 10px;
+      font-size: 0.9rem;
+    }
+    textarea { width: 100%; min-height: 80px; font-family: monospace; font-size: 0.8rem; }
+    button.btn {
+      background: #2563eb;
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      padding: 7px 12px;
+      font-weight: 600;
+      cursor: pointer;
+      font-size: 0.86rem;
+    }
+    button.btn.secondary { background: #334155; }
+    button.btn.gold { background: #ca8a04; color: #0f172a; }
+    button.btn.green { background: #16a34a; }
+    button.btn.danger { background: #dc2626; }
+    .shiny-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      background: linear-gradient(135deg, #fde047, #f59e0b);
+      color: #0f172a;
+      font-weight: 800;
+      font-size: 0.75rem;
+      padding: 2px 7px;
+      border-radius: 999px;
+      box-shadow: 0 0 10px rgba(250, 204, 21, 0.45);
+    }
+    .shiny-card {
+      border-color: #facc15 !important;
+      box-shadow: 0 0 0 1px rgba(250, 204, 21, 0.35), inset 0 0 24px rgba(250, 204, 21, 0.08);
+    }
+    .map-stage {
+      position: relative;
+      width: 100%;
+      height: 460px;
+      border-radius: 12px;
+      overflow: hidden;
+      background: radial-gradient(circle at 30% 30%, #1e3a5f, #091322 75%);
+      border: 1px solid var(--border);
+    }
+    .map-stage img {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      opacity: 0.85;
+      pointer-events: none;
+    }
+    .map-stage svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+    .pin {
+      position: absolute;
+      transform: translate(-50%, -50%);
+      padding: 4px 8px;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 700;
+      cursor: pointer;
+      border: 2px solid #fff;
+      background: #0f172a;
+      color: #fff;
+      white-space: nowrap;
+      z-index: 2;
+    }
+    .pin.pueblo { background: #dc2626; }
+    .pin.selected { outline: 3px solid var(--gold); z-index: 5; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.83rem; }
+    th, td { border: 1px solid var(--border); padding: 5px 7px; text-align: left; }
+    th { background: var(--panel-2); position: sticky; top: 0; }
+    .table-wrap { max-height: 360px; overflow: auto; border-radius: 8px; border: 1px solid var(--border); }
+    .log {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px;
+      max-height: 220px;
+      overflow: auto;
+      font-family: monospace;
+      font-size: 0.8rem;
+    }
+    .sheet-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(310px, 1fr)); gap: 12px; }
+    .eff-nogolpea { background: #3f1d2e; color: #fda4af; font-weight: 700; }
+    .eff-mitad { background: #1e293b; color: #fde68a; font-weight: 700; }
+    .eff-dado { background: #14532d; color: #86efac; font-weight: 700; }
+    .stat-box {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px;
+    }
+  </style>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>PokeRol Kanto <span class="pill">12 Pestañas Independientes</span> <span class="pill">✦ Shiny 5%</span></h1>
+      <div class="muted">Base cargada: <strong id="hdr-counts">96 Pokémon · 184 Ataques</strong> · Tabla de tipos: <code>NO GOLPEA</code> / <code>MITAD</code> / <code>DADO</code></div>
+    </div>
+    <div class="row">
+      <select id="active-trainer-select" onchange="setActiveTrainer(this.value)"></select>
+      <span class="pill" id="hdr-mode">Modo</span>
+      <span class="pill" id="hdr-coins">0 Pc</span>
+      <input id="sync-room-id" placeholder="Sala (ej. kanto-1)" style="width:130px" title="Código de mesa compartida" />
+      <button class="btn secondary" onclick="connectRoom()" title="Conectar o crear sala compartida">Conectar</button>
+      <button class="btn secondary" onclick="openSyncModal()" title="Configurar URL y Anon Key de Supabase">⚙ Sync</button>
+      <span class="pill" id="sync-status">Local</span>
+    </div>
+  </header>
+
+  <div id="sync-modal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.75);z-index:100;align-items:center;justify-content:center;padding:16px">
+    <div class="card" style="max-width:480px;width:100%">
+      <h3>Sincronización Compartida (Supabase)</h3>
+      <p class="muted">Pega los datos de tu proyecto gratuito de Supabase. Se guardan localmente en este navegador.</p>
+      <div style="display:grid;gap:8px;margin-bottom:10px">
+        <input id="sb-url-input" placeholder="https://TU-PROYECTO.supabase.co" />
+        <input id="sb-key-input" placeholder="sb_publishable_... / anon key" />
+        <input id="sb-pin-input" placeholder="PIN de edición opcional (ej. 1234)" />
+      </div>
+      <div class="row" style="justify-content:flex-end">
+        <button class="btn secondary" onclick="closeSyncModal()">Cerrar</button>
+        <button class="btn green" onclick="saveSyncConfig()">Guardar y Conectar</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="interior-modal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.82);z-index:110;align-items:center;justify-content:center;padding:16px">
+    <div class="card" style="max-width:760px;width:100%;max-height:92vh;overflow:auto">
+      <div class="row" style="justify-content:space-between;margin-bottom:8px">
+        <h3 id="interior-title" style="margin:0">Interior</h3>
+        <button class="btn secondary" onclick="closeInteriorModal()">✕ Salir</button>
+      </div>
+      <img id="interior-img" style="display:none;width:100%;max-height:380px;object-fit:contain;border-radius:10px;border:1px solid var(--border);background:#091322;margin-bottom:10px" alt="Interior" />
+      <p id="interior-desc" style="margin:0 0 10px"></p>
+      <div id="interior-meta" class="muted" style="margin-bottom:12px"></div>
+      <div id="interior-actions" class="row" style="justify-content:space-between"></div>
+    </div>
+  </div>
+
+  <nav>
+    <button class="active" onclick="showTab('trainer', this)">1. Entrenador y Equipo</button>
+    <button onclick="showTab('map', this)">2. Mapa, Captura y Tienda</button>
+    <button onclick="showTab('combat', this)">3. Combate y Dados</button>
+    <button onclick="showTab('types', this)">4. Tabla de Tipos</button>
+    <button onclick="showTab('sheets', this)">5. Base de Datos (12 Pestañas)</button>
+  </nav>
+
+  <main>
+    <!-- TAB 1: TRAINER -->
+    <section id="tab-trainer" class="tab active">
+      <div class="grid grid-2">
+        <div class="card">
+          <h2>Ficha del Entrenador (Base fija: 10 pts)</h2>
+          <div class="row" style="margin-bottom:10px">
+            <label>Modo:
+              <select id="cfg-mode" onchange="updateTrainerCfg()">
+                <option value="Individual">Individual</option>
+                <option value="Equipo">Equipo</option>
+                <option value="Copa">Copa</option>
+              </select>
+            </label>
+            <label>Reglas:
+              <select id="cfg-rules" onchange="updateTrainerCfg()">
+                <option value="Normal">Normal</option>
+                <option value="Nuzlocke">Nuzlocke</option>
+              </select>
+            </label>
+            <label>Pc:
+              <input type="number" id="cfg-coins" style="width:90px" onchange="updateTrainerCfg()" />
+            </label>
+          </div>
+          <div id="skills-panel" class="grid grid-2"></div>
+          <div class="row" style="margin-top:10px">
+            <button class="btn secondary" onclick="rollFlee()">Tirar Huida (1d20)</button>
+            <button class="btn secondary" onclick="rollSearch()">Buscar Secreto (1d20)</button>
+            <button class="btn gold" onclick="rollDiscount()">Negociar Descuento (1d12)</button>
+          </div>
+          <div id="roll-output" class="log" style="margin-top:10px">Listo para tirar dados...</div>
+        </div>
+
+        <div class="card">
+          <h2>Equipo, Reserva y Mochila</h2>
+          <div id="trainer-pokemon-list" class="grid grid-2"></div>
+          <h3 style="margin-top:14px">Inventario_Entrenadores</h3>
+          <div id="inventory-list" class="row"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: MAP, CAPTURE & SHOP -->
+    <section id="tab-map" class="tab">
+      <div class="grid grid-2">
+        <div class="card">
+          <div class="row" style="justify-content:space-between;margin-bottom:8px">
+            <h2 style="margin:0">Mapa de Kanto (<code>Mapa_Zonas</code>)</h2>
+            <label class="btn secondary" style="cursor:pointer">
+              Subir Imagen Mapa
+              <input type="file" accept="image/*" hidden onchange="uploadMapImage(this)" />
+            </label>
+          </div>
+          <div class="map-stage" id="map-stage">
+            <img id="map-bg-img" style="display:none" alt="Mapa" />
+            <svg id="map-lines" viewBox="0 0 1000 500" preserveAspectRatio="none"></svg>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2 id="zone-title">Selecciona una zona</h2>
+          <div id="zone-meta" class="muted" style="margin-bottom:10px"></div>
+          <img id="zone-exterior-img" style="display:none;width:100%;max-height:220px;object-fit:cover;border-radius:10px;border:1px solid var(--border);margin-bottom:10px" alt="Vista de zona" onerror="this.style.display='none'" />
+
+          <div class="stat-box" style="margin-bottom:12px">
+            <h3>Captura Salvaje (5% Shiny · Estrella ✦)</h3>
+            <div class="row" style="margin-bottom:8px">
+              <button class="btn green" onclick="generateEncounters()">Generar 4 Encuentros</button>
+              <label class="row muted" style="cursor:pointer">
+                <input type="checkbox" id="force-shiny-capture" />
+                Forzar Shiny al capturar (✦)
+              </label>
+            </div>
+            <div id="encounters-list" class="grid grid-2"></div>
+          </div>
+
+          <div class="stat-box" style="margin-bottom:12px">
+            <h3>Edificios y NPCs (<code>Edificios</code> / <code>NPC</code>)</h3>
+            <div id="zone-buildings"></div>
+          </div>
+
+          <div class="stat-box">
+            <h3>Tienda del Pueblo (<code>Catalogo_Objetos</code>)</h3>
+            <div id="zone-shop"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: COMBAT -->
+    <section id="tab-combat" class="tab">
+      <div class="card" style="margin-bottom:14px">
+        <div class="row" style="justify-content:space-between">
+          <h2 style="margin:0">Hoja de Combate</h2>
+          <div class="row">
+            <label>Formato:
+              <select id="combat-format" onchange="renderCombat()">
+                <option value="1v1">1v1</option>
+                <option value="2v2">2v2</option>
+              </select>
+            </label>
+            <label>Dados:
+              <select id="dice-mode" onchange="renderCombat()">
+                <option value="auto">Automáticos (Web)</option>
+                <option value="manual">Dados Reales (Manual)</option>
+              </select>
+            </label>
+          </div>
+        </div>
+        <div id="manual-dice-box" class="row" style="margin-top:10px;display:none">
+          <label>1d100 Precisión: <input type="number" id="manual-acc" min="1" max="100" value="75" style="width:80px" /></label>
+          <label>Dado Daño: <input type="number" id="manual-dmg" min="0" max="99" value="6" style="width:80px" /></label>
+          <label>Dado Tipo Extra: <input type="number" id="manual-type" min="0" max="20" value="0" style="width:80px" /></label>
+        </div>
+      </div>
+
+      <div class="grid grid-2">
+        <div class="card">
+          <h3>Bando Aliado</h3>
+          <div class="row" style="margin-bottom:8px">
+            <select id="ally-pkm-select"></select>
+            <button class="btn" onclick="loadCombatSide('ally')">Cargar</button>
+          </div>
+          <div id="ally-combat-card"></div>
+        </div>
+        <div class="card">
+          <h3>Bando Rival (Catálogo o <code>Pokemon_NPC</code>)</h3>
+          <div class="row" style="margin-bottom:8px">
+            <select id="enemy-npc-select" onchange="renderNpcRosterButtons()"></select>
+            <select id="enemy-pkm-select"></select>
+            <button class="btn danger" onclick="loadCombatSide('enemy')">Cargar</button>
+          </div>
+          <div id="enemy-npc-roster" class="row" style="margin-bottom:8px"></div>
+          <div id="enemy-combat-card"></div>
+        </div>
+      </div>
+
+      <div class="card" style="margin-top:14px">
+        <div class="row" style="margin-bottom:8px">
+          <select id="combat-move-select"></select>
+          <button class="btn green" onclick="executeAttack()">Ejecutar Ataque</button>
+        </div>
+        <div id="combat-log" class="log">Combate listo.</div>
+      </div>
+    </section>
+
+    <!-- TAB 4: TYPE CHART -->
+    <section id="tab-types" class="tab">
+      <div class="card">
+        <h2>Tabla de Tipos (<code>Tabla_Tipos</code>)</h2>
+        <p class="muted">Normalizada en la base definitiva: <code>0</code> → <strong>NO GOLPEA</strong> · <code>1/2</code> / <code>½</code> → <strong>MITAD</strong> · Ventaja → <strong>DADO</strong> (manteniendo la misma función).</p>
+        <div class="table-wrap" id="type-chart-wrap"></div>
+      </div>
+    </section>
+
+    <!-- TAB 5: 12 INDEPENDENT SHEETS -->
+    <section id="tab-sheets" class="tab">
+      <div class="card" style="margin-bottom:14px">
+        <h2>Importación / Exportación por Pestaña Independiente (12 Pestañas)</h2>
+        <p class="muted">Cada pestaña tiene su propio cargador CSV (archivo o URL <code>output=csv</code> de Google Sheets) y exportación JSON/CSV. También puedes guardar/restaurar un respaldo completo.</p>
+        <div class="row">
+          <button class="btn" onclick="exportAllBundle()">Exportar Respaldo JSON (12 Pestañas)</button>
+          <button class="btn secondary" onclick="resetDemoData()">Restaurar Base Inicial</button>
+        </div>
+      </div>
+      <div id="sheets-manager" class="sheet-grid"></div>
+    </section>
+  </main>
+
+  <script>
+    const TYPES = ['Normal','Fuego','Agua','Planta','Eléctrico','Hielo','Lucha','Veneno','Tierra','Volador','Psíquico','Bicho','Roca','Fantasma','Dragón','Acero','Siniestro'];
+
+    const SHEET_NAMES = [
+      'Catalogo_Pokemon',
+      'Catalogo_Ataques',
+      'Tabla_Tipos',
+      'Captura',
+      'Catalogo_Objetos',
+      'Entrenadores',
+      'Pokemon_Entrenadores',
+      'Inventario_Entrenadores',
+      'Mapa_Zonas',
+      'Edificios',
+      'NPC',
+      'Pokemon_NPC'
+    ];
+
+    const EMBEDDED_POKEMON = [{"id": "PKM_001", "dex": 1, "nombre": "Bulbasaur", "nivel": 1, "tipo1": "Planta", "tipo2": "Veneno", "ps": 15, "defF": 20, "defE": 25, "vel": 3, "atqF": -1, "atqE": 0, "ataques": ["Placaje", "Látigo Cepa", "Drenadoras", "Somnífero", "Polvo Veneno", "Drenaje", "Hoja Afilada", "Dulce Aroma"]}, {"id": "PKM_002", "dex": 2, "nombre": "Ivysaur", "nivel": 2, "tipo1": "Planta", "tipo2": "Veneno", "ps": 25, "defF": 25, "defE": 30, "vel": 4, "atqF": 0, "atqE": 1, "ataques": ["Hoja Afilada", "Drenadoras", "Somnífero", "Polvo Veneno", "Dulce Aroma", "Derribo", "Síntesis", "Bomba Lodo"]}, {"id": "PKM_003", "dex": 3, "nombre": "Venusaur", "nivel": 3, "tipo1": "Planta", "tipo2": "Veneno", "ps": 40, "defF": 32, "defE": 35, "vel": 5, "atqF": 1, "atqE": 1, "ataques": ["Hoja Afilada", "Bomba Lodo", "Síntesis", "Somnífero", "Rayo Solar", "Doble Filo", "Planta Feroz", "Danza Pétalo"]}, {"id": "PKM_004", "dex": 4, "nombre": "Charmander", "nivel": 1, "tipo1": "Fuego", "tipo2": "-", "ps": 15, "defF": 18, "defE": 20, "vel": 4, "atqF": -1, "atqE": 0, "ataques": ["Arañazo", "Ascuas", "Gruñido", "Furia Dragón", "Pantalla de Humo", "Mordisco", "Garra Metal", "Cuchillada"]}, {"id": "PKM_005", "dex": 5, "nombre": "Charmeleon", "nivel": 2, "tipo1": "Fuego", "tipo2": "-", "ps": 25, "defF": 24, "defE": 25, "vel": 5, "atqF": 0, "atqE": 1, "ataques": ["Ascuas", "Cuchillada", "Furia Dragón", "Pantalla de Humo", "Colmillo Ígneo", "Lanzallamas", "Garra Dragón", "Avalancha"]}, {"id": "PKM_006", "dex": 6, "nombre": "Charizard", "nivel": 3, "tipo1": "Fuego", "tipo2": "Volador", "ps": 40, "defF": 30, "defE": 32, "vel": 7, "atqF": 1, "atqE": 2, "ataques": ["Lanzallamas", "Cuchillada", "Garra Dragón", "Vuelo", "Llamarada", "Anillo Ígneo", "Golpe Aéreo", "Onda Ígnea"]}, {"id": "PKM_007", "dex": 7, "nombre": "Squirtle", "nivel": 1, "tipo1": "Agua", "tipo2": "-", "ps": 15, "defF": 25, "defE": 22, "vel": 3, "atqF": -1, "atqE": -1, "ataques": ["Placaje", "Burbuja", "Pistola Agua", "Refugio", "Mordisco", "Giro Rápido", "Defensa Férrea", "Hidropulso"]}, {"id": "PKM_008", "dex": 8, "nombre": "Wartortle", "nivel": 2, "tipo1": "Agua", "tipo2": "-", "ps": 25, "defF": 30, "defE": 28, "vel": 4, "atqF": 0, "atqE": 0, "ataques": ["Pistola Agua", "Mordisco", "Giro Rápido", "Defensa Férrea", "Hidropulso", "Surf", "Rayo Hielo", "Golpe Cuerpo"]}, {"id": "PKM_009", "dex": 9, "nombre": "Blastoise", "nivel": 3, "tipo1": "Agua", "tipo2": "-", "ps": 40, "defF": 38, "defE": 35, "vel": 5, "atqF": 1, "atqE": 1, "ataques": ["Surf", "Rayo Hielo", "Defensa Férrea", "Giro Rápido", "Hidrobomba", "Hidrocañón", "Golpe Cuerpo", "Terremoto"]}, {"id": "PKM_010", "dex": 10, "nombre": "Pichu", "nivel": 1, "tipo1": "Eléctrico", "tipo2": "-", "ps": 15, "defF": 15, "defE": 18, "vel": 4, "atqF": -2, "atqE": -2, "ataques": ["Impactrueno", "Encanto", "Ataque Rápido", "Onda Trueno", "Agilidad", "Gruñido", "Chispazo", "Doble Equipo"]}, {"id": "PKM_011", "dex": 11, "nombre": "Pikachu", "nivel": 2, "tipo1": "Eléctrico", "tipo2": "-", "ps": 25, "defF": 20, "defE": 22, "vel": 6, "atqF": -1, "atqE": 0, "ataques": ["Impactrueno", "Ataque Rápido", "Onda Trueno", "Agilidad", "Chispazo", "Rayo", "Cola Férrea", "Doble Equipo"]}, {"id": "PKM_012", "dex": 12, "nombre": "Raichu", "nivel": 3, "tipo1": "Eléctrico", "tipo2": "-", "ps": 40, "defF": 25, "defE": 30, "vel": 7, "atqF": 1, "atqE": 1, "ataques": ["Rayo", "Ataque Rápido", "Onda Trueno", "Agilidad", "Trueno", "Cola Férrea", "Placaje Eléctrico", "Golpe Cuerpo"]}, {"id": "PKM_013", "dex": 13, "nombre": "Caterpie", "nivel": 1, "tipo1": "Bicho", "tipo2": "-", "ps": 15, "defF": 15, "defE": 15, "vel": 3, "atqF": -2, "atqE": -2, "ataques": ["Placaje", "Disparo Demora", "Picadura", "Estoicismo", "Mordisco", "Golpe Cabeza", "Enredo", "Polvo Veneno"]}, {"id": "PKM_014", "dex": 14, "nombre": "Metapod", "nivel": 2, "tipo1": "Bicho", "tipo2": "-", "ps": 25, "defF": 28, "defE": 20, "vel": 2, "atqF": -2, "atqE": -2, "ataques": ["Fortaleza", "Disparo Demora", "Estoicismo", "Defensa Férrea", "Placaje", "Picadura", "Golpe Cuerpo", "Enredo"]}, {"id": "PKM_015", "dex": 15, "nombre": "Butterfree", "nivel": 3, "tipo1": "Bicho", "tipo2": "Volador", "ps": 40, "defF": 22, "defE": 30, "vel": 5, "atqF": -1, "atqE": 1, "ataques": ["Somnífero", "Paralizador", "Polvo Veneno", "Zumbido", "Tornado", "Psíquico", "Viento Plata", "Aire Afilado"]}, {"id": "PKM_016", "dex": 16, "nombre": "Pidgey", "nivel": 1, "tipo1": "Volador", "tipo2": "Normal", "ps": 15, "defF": 16, "defE": 15, "vel": 4, "atqF": -1, "atqE": -2, "ataques": ["Placaje", "Tornado", "Ataque Rápido", "Ataque Arena", "Ataque Ala", "Golpe Aéreo", "Agilidad", "Danza Pluma"]}, {"id": "PKM_017", "dex": 17, "nombre": "Pidgeotto", "nivel": 2, "tipo1": "Volador", "tipo2": "Normal", "ps": 25, "defF": 22, "defE": 22, "vel": 5, "atqF": 0, "atqE": 0, "ataques": ["Ataque Ala", "Ataque Rápido", "Golpe Aéreo", "Danza Pluma", "Tornado", "Vendaval", "Agilidad", "Derribo"]}, {"id": "PKM_018", "dex": 18, "nombre": "Pidgeot", "nivel": 3, "tipo1": "Volador", "tipo2": "Normal", "ps": 40, "defF": 28, "defE": 28, "vel": 7, "atqF": 1, "atqE": 1, "ataques": ["Golpe Aéreo", "Vendaval", "Ataque Rápido", "Danza Pluma", "Pájaro Osado", "Aire Afilado", "Doble Filo", "Agilidad"]}, {"id": "PKM_019", "dex": 19, "nombre": "Nidoran Macho", "nivel": 1, "tipo1": "Veneno", "tipo2": "-", "ps": 15, "defF": 18, "defE": 18, "vel": 3, "atqF": -1, "atqE": -2, "ataques": ["Picotazo Venenoso", "Cornada", "Gruñido", "Doble Patada", "Furia", "Tóxico", "Golpe Cabeza", "Mordisco"]}, {"id": "PKM_020", "dex": 20, "nombre": "Nidorino", "nivel": 2, "tipo1": "Veneno", "tipo2": "-", "ps": 25, "defF": 24, "defE": 24, "vel": 4, "atqF": 0, "atqE": 0, "ataques": ["Cornada", "Doble Patada", "Furia", "Tóxico", "Golpe Cabeza", "Taladradora", "Puño Veneno", "Derribo"]}, {"id": "PKM_021", "dex": 21, "nombre": "Nidoking", "nivel": 3, "tipo1": "Veneno", "tipo2": "Tierra", "ps": 40, "defF": 32, "defE": 28, "vel": 6, "atqF": 1, "atqE": 1, "ataques": ["Taladradora", "Puño Veneno", "Terremoto", "Rayo Hielo", "Megacuerno", "Lanzallamas", "Golpe Cuerpo", "Avalancha"]}, {"id": "PKM_022", "dex": 22, "nombre": "Nidoran Hembra", "nivel": 1, "tipo1": "Veneno", "tipo2": "-", "ps": 15, "defF": 20, "defE": 18, "vel": 3, "atqF": -1, "atqE": -2, "ataques": ["Arañazo", "Picotazo Venenoso", "Gruñido", "Doble Patada", "Mordisco", "Tóxico", "Golpe Cabeza", "Encanto"]}, {"id": "PKM_023", "dex": 23, "nombre": "Nidorina", "nivel": 2, "tipo1": "Veneno", "tipo2": "-", "ps": 25, "defF": 26, "defE": 24, "vel": 4, "atqF": 0, "atqE": 0, "ataques": ["Mordisco", "Doble Patada", "Tóxico", "Golpe Cabeza", "Puño Veneno", "Golpe Cuerpo", "Encanto", "Derribo"]}, {"id": "PKM_024", "dex": 24, "nombre": "Nidoqueen", "nivel": 3, "tipo1": "Veneno", "tipo2": "Tierra", "ps": 40, "defF": 35, "defE": 32, "vel": 5, "atqF": 1, "atqE": 1, "ataques": ["Golpe Cuerpo", "Puño Veneno", "Terremoto", "Rayo Hielo", "Fuerza", "Lanzallamas", "Avalancha", "Onda Tóxica"]}, {"id": "PKM_025", "dex": 25, "nombre": "Oddish", "nivel": 1, "tipo1": "Planta", "tipo2": "Veneno", "ps": 15, "defF": 20, "defE": 25, "vel": 2, "atqF": -1, "atqE": 1, "ataques": ["Absorbe", "Paralizador", "Polvo Veneno", "Somnífero", "Hoja Afilada", "Dulce Aroma", "Drenadoras", "Ácido"]}, {"id": "PKM_026", "dex": 26, "nombre": "Gloom", "nivel": 2, "tipo1": "Planta", "tipo2": "Veneno", "ps": 25, "defF": 26, "defE": 28, "vel": 3, "atqF": 0, "atqE": 1, "ataques": ["Hoja Afilada", "Somnífero", "Paralizador", "Polvo Veneno", "Bomba Lodo", "Síntesis", "Drenadoras", "Ácido"]}, {"id": "PKM_027", "dex": 27, "nombre": "Vileplume", "nivel": 3, "tipo1": "Planta", "tipo2": "Veneno", "ps": 40, "defF": 32, "defE": 34, "vel": 3, "atqF": 1, "atqE": 2, "ataques": ["Bomba Lodo", "Rayo Solar", "Somnífero", "Paralizador", "Síntesis", "Hoja Afilada", "Danza Pétalo", "Gigadrenado"]}, {"id": "PKM_028", "dex": 28, "nombre": "Poliwag", "nivel": 1, "tipo1": "Agua", "tipo2": "-", "ps": 15, "defF": 18, "defE": 18, "vel": 6, "atqF": -1, "atqE": -2, "ataques": ["Burbuja", "Hipnosis", "Pistola Agua", "Doble Bofetón", "Golpe Cuerpo", "Hidropulso", "Giro Rápido", "Canto"]}, {"id": "PKM_029", "dex": 29, "nombre": "Poliwhirl", "nivel": 2, "tipo1": "Agua", "tipo2": "-", "ps": 25, "defF": 24, "defE": 22, "vel": 6, "atqF": 0, "atqE": 0, "ataques": ["Pistola Agua", "Hipnosis", "Golpe Cuerpo", "Hidropulso", "Surf", "Golpe Roca", "Disparo Lodo", "Doble Bofetón"]}, {"id": "PKM_030", "dex": 30, "nombre": "Poliwrath", "nivel": 3, "tipo1": "Agua", "tipo2": "Lucha", "ps": 40, "defF": 35, "defE": 32, "vel": 5, "atqF": 1, "atqE": 1, "ataques": ["Surf", "A Bocajarro", "Hipnosis", "Golpe Cuerpo", "Hidrobomba", "Rayo Hielo", "Terremoto", "Puño Dinámico"]}, {"id": "PKM_031", "dex": 31, "nombre": "Abra", "nivel": 1, "tipo1": "Psíquico", "tipo2": "-", "ps": 15, "defF": 15, "defE": 22, "vel": 6, "atqF": -2, "atqE": 2, "ataques": ["Teletransporte", "Confusión", "Psicorrayo", "Onda Trueno", "Premonición", "Doble Equipo", "Rayo Carga", "Golpe Cabeza"]}, {"id": "PKM_032", "dex": 32, "nombre": "Kadabra", "nivel": 2, "tipo1": "Psíquico", "tipo2": "-", "ps": 25, "defF": 18, "defE": 28, "vel": 7, "atqF": -2, "atqE": 2, "ataques": ["Psicorrayo", "Psíquico", "Recuperación", "Onda Trueno", "Premonición", "Doble Equipo", "Bola Sombra", "Rayo Carga"]}, {"id": "PKM_033", "dex": 33, "nombre": "Alakazam", "nivel": 3, "tipo1": "Psíquico", "tipo2": "-", "ps": 40, "defF": 22, "defE": 35, "vel": 8, "atqF": -1, "atqE": 2, "ataques": ["Psíquico", "Recuperación", "Bola Sombra", "Psicocarga", "Onda Trueno", "Rayo Carga", "Premonición", "Pulso Certero"]}, {"id": "PKM_034", "dex": 34, "nombre": "Machop", "nivel": 1, "tipo1": "Lucha", "tipo2": "-", "ps": 15, "defF": 20, "defE": 15, "vel": 2, "atqF": 1, "atqE": -2, "ataques": ["Golpe Karate", "Tajo Cruzado", "Maldición", "Golpe Roca", "Patada Baja", "Venganza", "Golpe Cabeza", "Fuerza"]}, {"id": "PKM_035", "dex": 35, "nombre": "Machoke", "nivel": 2, "tipo1": "Lucha", "tipo2": "-", "ps": 25, "defF": 26, "defE": 22, "vel": 3, "atqF": 1, "atqE": -1, "ataques": ["Tajo Cruzado", "Golpe Roca", "Maldición", "Golpe Cuerpo", "Avalancha", "Fuerza", "Patada Baja", "Vendetta"]}, {"id": "PKM_036", "dex": 36, "nombre": "Machamp", "nivel": 3, "tipo1": "Lucha", "tipo2": "-", "ps": 40, "defF": 32, "defE": 30, "vel": 4, "atqF": 2, "atqE": 0, "ataques": ["A Bocajarro", "Tajo Cruzado", "Avalancha", "Terremoto", "Golpe Cuerpo", "Puño Dinámico", "Vendetta", "Fuerza"]}, {"id": "PKM_037", "dex": 37, "nombre": "Geodude", "nivel": 1, "tipo1": "Roca", "tipo2": "Tierra", "ps": 15, "defF": 35, "defE": 15, "vel": 2, "atqF": 1, "atqE": -2, "ataques": ["Placaje", "Lanzarrocas", "Defensa Férrea", "Tumba Rocas", "Magnitud", "Golpe Cabeza", "Autodestrucción", "Pedrada"]}, {"id": "PKM_038", "dex": 38, "nombre": "Graveler", "nivel": 2, "tipo1": "Roca", "tipo2": "Tierra", "ps": 25, "defF": 42, "defE": 20, "vel": 2, "atqF": 1, "atqE": -1, "ataques": ["Lanzarrocas", "Tumba Rocas", "Avalancha", "Defensa Férrea", "Golpe Cuerpo", "Autodestrucción", "Pedrada", "Excavar"]}, {"id": "PKM_039", "dex": 39, "nombre": "Golem", "nivel": 3, "tipo1": "Roca", "tipo2": "Tierra", "ps": 40, "defF": 48, "defE": 25, "vel": 3, "atqF": 2, "atqE": 0, "ataques": ["Terremoto", "Avalancha", "Defensa Férrea", "Explosión", "Golpe Cuerpo", "Pedrada", "Excavar", "Puño Fuego"]}, {"id": "PKM_040", "dex": 40, "nombre": "Gastly", "nivel": 1, "tipo1": "Fantasma", "tipo2": "Veneno", "ps": 15, "defF": 15, "defE": 18, "vel": 5, "atqF": -2, "atqE": 1, "ataques": ["Lengüetazo", "Hipnosis", "Rayo Confuso", "Tinieblas", "Maldición", "Fuego Fatuo", "Bomba Lodo", "Golpe Bajo"]}, {"id": "PKM_041", "dex": 41, "nombre": "Haunter", "nivel": 2, "tipo1": "Fantasma", "tipo2": "Veneno", "ps": 25, "defF": 20, "defE": 24, "vel": 6, "atqF": -1, "atqE": 2, "ataques": ["Bola Sombra", "Hipnosis", "Rayo Confuso", "Fuego Fatuo", "Bomba Lodo", "Tinieblas", "Golpe Bajo", "Puño Sombra"]}, {"id": "PKM_042", "dex": 42, "nombre": "Gengar", "nivel": 3, "tipo1": "Fantasma", "tipo2": "Veneno", "ps": 40, "defF": 25, "defE": 30, "vel": 7, "atqF": 0, "atqE": 2, "ataques": ["Bola Sombra", "Bomba Lodo", "Hipnosis", "Fuego Fatuo", "Rayo", "Rayo Hielo", "Golpe Bajo", "Infortunio"]}, {"id": "PKM_043", "dex": 43, "nombre": "Dratini", "nivel": 1, "tipo1": "Dragón", "tipo2": "-", "ps": 15, "defF": 18, "defE": 20, "vel": 3, "atqF": 0, "atqE": -1, "ataques": ["Constricción", "Onda Trueno", "Furia Dragón", "Agilidad", "Ciclón", "Ataque Rápido", "Mordisco", "Acua Cola"]}, {"id": "PKM_044", "dex": 44, "nombre": "Dragonair", "nivel": 2, "tipo1": "Dragón", "tipo2": "-", "ps": 25, "defF": 24, "defE": 26, "vel": 5, "atqF": 1, "atqE": 0, "ataques": ["Ciclón", "Onda Trueno", "Agilidad", "Acua Cola", "Pulso Dragón", "Rayo Hielo", "Rayo", "Derribo"]}, {"id": "PKM_045", "dex": 45, "nombre": "Dragonite", "nivel": 3, "tipo1": "Dragón", "tipo2": "Volador", "ps": 40, "defF": 35, "defE": 35, "vel": 5, "atqF": 2, "atqE": 1, "ataques": ["Enfado", "Pulso Dragón", "Velo Sagrado", "Acua Cola", "Rayo Hielo", "Rayo", "Vuelo", "Terremoto"]}, {"id": "PKM_046", "dex": 46, "nombre": "Rattata", "nivel": 1, "tipo1": "Normal", "tipo2": "-", "ps": 15, "defF": 16, "defE": 16, "vel": 5, "atqF": -1, "atqE": -2, "ataques": ["Placaje", "Ataque Rápido", "Mordisco", "Persecución", "Hipercolmillo", "Agilidad", "Golpe Cabeza", "Finta"]}, {"id": "PKM_047", "dex": 47, "nombre": "Raticate", "nivel": 2, "tipo1": "Normal", "tipo2": "-", "ps": 25, "defF": 22, "defE": 24, "vel": 6, "atqF": 1, "atqE": -1, "ataques": ["Hipercolmillo", "Mordisco", "Ataque Rápido", "Golpe Cuerpo", "Persecución", "Triturar", "Golpe Bajo", "Finta"]}, {"id": "PKM_048", "dex": 48, "nombre": "Sandshrew", "nivel": 1, "tipo1": "Tierra", "tipo2": "-", "ps": 15, "defF": 30, "defE": 15, "vel": 3, "atqF": 0, "atqE": -2, "ataques": ["Arañazo", "Defensa Rizo", "Ataque Arena", "Cuchillada", "Rodillo Púas", "Excavar", "Golpe Cabeza", "Garra Metal"]}, {"id": "PKM_049", "dex": 49, "nombre": "Sandslash", "nivel": 2, "tipo1": "Tierra", "tipo2": "-", "ps": 25, "defF": 38, "defE": 22, "vel": 4, "atqF": 1, "atqE": -1, "ataques": ["Excavar", "Cuchillada", "Avalancha", "Rodillo Púas", "Golpe Cuerpo", "Garra Umbría", "Giro Rápido", "Terremoto"]}, {"id": "PKM_050", "dex": 50, "nombre": "Vulpix", "nivel": 1, "tipo1": "Fuego", "tipo2": "-", "ps": 15, "defF": 16, "defE": 24, "vel": 4, "atqF": -1, "atqE": 0, "ataques": ["Ascuas", "Ataque Rápido", "Fuego Fatuo", "Confusión", "Giro Rápido", "Colmillo Ígneo", "Finta", "Mofa"]}, {"id": "PKM_051", "dex": 51, "nombre": "Ninetales", "nivel": 3, "tipo1": "Fuego", "tipo2": "-", "ps": 40, "defF": 28, "defE": 35, "vel": 7, "atqF": 1, "atqE": 1, "ataques": ["Lanzallamas", "Fuego Fatuo", "Bola Sombra", "Llamarada", "Extrasensorial", "Onda Ígnea", "Espacio Raro", "Pulso Umbrío"]}, {"id": "PKM_052", "dex": 52, "nombre": "Meowth", "nivel": 2, "tipo1": "Normal", "tipo2": "-", "ps": 25, "defF": 18, "defE": 18, "vel": 6, "atqF": -1, "atqE": -1, "ataques": ["Arañazo", "Mordisco", "Día de Pago", "Cuchillada", "Finta", "Golpe Bajo", "Triturar", "Canto"]}, {"id": "PKM_053", "dex": 53, "nombre": "Persian", "nivel": 3, "tipo1": "Normal", "tipo2": "-", "ps": 40, "defF": 24, "defE": 26, "vel": 8, "atqF": 1, "atqE": 0, "ataques": ["Cuchillada", "Tajo Umbrío", "Golpe Bajo", "Juego Sucio", "Triturar", "Ataque Aéreo", "Día de Pago", "Pulso Umbrío"]}, {"id": "PKM_054", "dex": 54, "nombre": "Psyduck", "nivel": 1, "tipo1": "Agua", "tipo2": "-", "ps": 15, "defF": 18, "defE": 18, "vel": 4, "atqF": -1, "atqE": 0, "ataques": ["Arañazo", "Confusión", "Pistola Agua", "Rayo Confuso", "Hidropulso", "Golpe Cabeza", "Acua Jet", "Mofa"]}, {"id": "PKM_055", "dex": 55, "nombre": "Golduck", "nivel": 2, "tipo1": "Agua", "tipo2": "-", "ps": 25, "defF": 26, "defE": 28, "vel": 6, "atqF": 1, "atqE": 1, "ataques": ["Hidropulso", "Surf", "Psicorrayo", "Rayo Confuso", "Acua Jet", "Golpe Cuerpo", "Rayo Hielo", "Psíquico"]}, {"id": "PKM_056", "dex": 56, "nombre": "Mankey", "nivel": 1, "tipo1": "Lucha", "tipo2": "-", "ps": 15, "defF": 16, "defE": 18, "vel": 5, "atqF": 1, "atqE": -2, "ataques": ["Arañazo", "Golpe Karate", "Patada Baja", "Furia", "Tajo Cruzado", "Golpe Cabeza", "Provocación", "Venganza"]}, {"id": "PKM_057", "dex": 57, "nombre": "Primeape", "nivel": 2, "tipo1": "Lucha", "tipo2": "-", "ps": 25, "defF": 22, "defE": 25, "vel": 6, "atqF": 1, "atqE": 0, "ataques": ["Tajo Cruzado", "Golpe Karate", "Avalancha", "Golpe Cuerpo", "Patada Baja", "Puño Fuego", "Provocación", "A Bocajarro"]}, {"id": "PKM_058", "dex": 58, "nombre": "Tentacool", "nivel": 1, "tipo1": "Agua", "tipo2": "Veneno", "ps": 15, "defF": 16, "defE": 32, "vel": 5, "atqF": -1, "atqE": 0, "ataques": ["Picotazo Venenoso", "Burbuja", "Ácido", "Constricción", "Rayo Burbuja", "Tóxico", "Pulso Agua", "Giro Rápido"]}, {"id": "PKM_059", "dex": 59, "nombre": "Tentacruel", "nivel": 3, "tipo1": "Agua", "tipo2": "Veneno", "ps": 40, "defF": 25, "defE": 40, "vel": 7, "atqF": 1, "atqE": 1, "ataques": ["Surf", "Bomba Lodo", "Tóxico", "Rayo Hielo", "Pulso Agua", "Giro Rápido", "Hidrobomba", "Acua Cola"]}, {"id": "PKM_060", "dex": 60, "nombre": "Magnemite", "nivel": 1, "tipo1": "Eléctrico", "tipo2": "Acero", "ps": 15, "defF": 24, "defE": 20, "vel": 3, "atqF": -2, "atqE": 1, "ataques": ["Impactrueno", "Onda Trueno", "Supersónico", "Chispazo", "Giro Bola", "Bomba Sónica", "Rayo Carga", "Defensa Metálica"]}, {"id": "PKM_061", "dex": 61, "nombre": "Magneton", "nivel": 3, "tipo1": "Eléctrico", "tipo2": "Acero", "ps": 40, "defF": 32, "defE": 25, "vel": 5, "atqF": 0, "atqE": 2, "ataques": ["Rayo", "Triataque", "Onda Trueno", "Giro Bola", "Trueno", "Bomba Sónica", "Rayo Carga", "Foco Resplandor"]}, {"id": "PKM_062", "dex": 62, "nombre": "Rhyhorn", "nivel": 2, "tipo1": "Tierra", "tipo2": "Roca", "ps": 25, "defF": 32, "defE": 16, "vel": 2, "atqF": 1, "atqE": -2, "ataques": ["Cornada", "Tumba Rocas", "Avalancha", "Golpe Cuerpo", "Taladradora", "Derribo", "Pedrada", "Excavar"]}, {"id": "PKM_063", "dex": 63, "nombre": "Rhydon", "nivel": 3, "tipo1": "Tierra", "tipo2": "Roca", "ps": 40, "defF": 40, "defE": 20, "vel": 3, "atqF": 2, "atqE": 0, "ataques": ["Terremoto", "Avalancha", "Taladradora", "Megacuerno", "Golpe Cuerpo", "Rayo Hielo", "Lanzallamas", "Pedrada"]}, {"id": "PKM_064", "dex": 64, "nombre": "Staryu", "nivel": 1, "tipo1": "Agua", "tipo2": "-", "ps": 15, "defF": 20, "defE": 20, "vel": 6, "atqF": -1, "atqE": 1, "ataques": ["Placaje", "Pistola Agua", "Rayo Burbuja", "Recuperación", "Giro Rápido", "Confusión", "Rayo Confuso", "Hidropulso"]}, {"id": "PKM_065", "dex": 65, "nombre": "Starmie", "nivel": 2, "tipo1": "Agua", "tipo2": "Psíquico", "ps": 25, "defF": 30, "defE": 30, "vel": 8, "atqF": 1, "atqE": 1, "ataques": ["Surf", "Psíquico", "Recuperación", "Rayo Hielo", "Rayo", "Giro Rápido", "Psicorrayo", "Hidropulso"]}, {"id": "PKM_066", "dex": 66, "nombre": "Magikarp", "nivel": 1, "tipo1": "Agua", "tipo2": "-", "ps": 15, "defF": 20, "defE": 15, "vel": 5, "atqF": -2, "atqE": -2, "ataques": ["Salpicadura", "Placaje", "Azote", "Rebote", "Giro Rápido", "Pataleo", "Golpe Cabeza", "Burbuja"]}, {"id": "PKM_067", "dex": 67, "nombre": "Gyarados", "nivel": 3, "tipo1": "Agua", "tipo2": "Volador", "ps": 40, "defF": 30, "defE": 35, "vel": 6, "atqF": 2, "atqE": 0, "ataques": ["Cascada", "Mordisco", "Danza Dragón", "Enfado", "Triturar", "Terremoto", "Lanzallamas", "Hidrobomba"]}, {"id": "PKM_068", "dex": 68, "nombre": "Eevee", "nivel": 1, "tipo1": "Normal", "tipo2": "-", "ps": 15, "defF": 18, "defE": 22, "vel": 4, "atqF": -1, "atqE": -1, "ataques": ["Placaje", "Ataque Rápido", "Mordisco", "Encanto", "Rapapolvo", "Doble Filo", "Golpe Cabeza", "Gruñido"]}, {"id": "PKM_069", "dex": 69, "nombre": "Jolteon", "nivel": 3, "tipo1": "Eléctrico", "tipo2": "-", "ps": 40, "defF": 22, "defE": 32, "vel": 8, "atqF": 0, "atqE": 1, "ataques": ["Rayo", "Ataque Rápido", "Onda Trueno", "Pin Misil", "Trueno", "Doble Patada", "Carga", "Golpe Cuerpo"]}, {"id": "PKM_070", "dex": 70, "nombre": "Flareon", "nivel": 3, "tipo1": "Fuego", "tipo2": "-", "ps": 40, "defF": 22, "defE": 36, "vel": 4, "atqF": 2, "atqE": 1, "ataques": ["Lanzallamas", "Mordisco", "Colmillo Ígneo", "Llamarada", "Envite Ígneo", "Golpe Cuerpo", "Fuego Fatuo", "Garra Umbría"]}, {"id": "PKM_071", "dex": 71, "nombre": "Vaporeon", "nivel": 3, "tipo1": "Agua", "tipo2": "-", "ps": 40, "defF": 22, "defE": 32, "vel": 4, "atqF": 0, "atqE": 1, "ataques": ["Surf", "Rayo Hielo", "Hidrobomba", "Acua Anillo", "Pulso Agua", "Golpe Cuerpo", "Rayo Aurora", "Salmuera"]}, {"id": "PKM_072", "dex": 72, "nombre": "Onix", "nivel": 2, "tipo1": "Roca", "tipo2": "Tierra", "ps": 25, "defF": 48, "defE": 18, "vel": 5, "atqF": -1, "atqE": -2, "ataques": ["Lanzarrocas", "Tumba Rocas", "Avalancha", "Constricción", "Defensa Férrea", "Excavar", "Golpe Cuerpo", "Giro Bola"]}, {"id": "PKM_073", "dex": 73, "nombre": "Chansey", "nivel": 2, "tipo1": "Normal", "tipo2": "-", "ps": 25, "defF": 15, "defE": 38, "vel": 3, "atqF": -2, "atqE": -1, "ataques": ["Doble Bofetón", "Amortiguador", "Canto", "Tóxico", "Golpe Cuerpo", "Rayo Hielo", "Bomba Huevo", "Encanto"]}, {"id": "PKM_074", "dex": 74, "nombre": "Pinsir", "nivel": 2, "tipo1": "Bicho", "tipo2": "-", "ps": 25, "defF": 34, "defE": 25, "vel": 6, "atqF": 2, "atqE": -1, "ataques": ["Guillotina", "Tijera X", "Golpe Cuerpo", "Tajo Cruzado", "Venganza", "Desarme", "Ataque Rápido", "Fuerza"]}, {"id": "PKM_075", "dex": 75, "nombre": "Tauros", "nivel": 2, "tipo1": "Normal", "tipo2": "-", "ps": 25, "defF": 32, "defE": 25, "vel": 7, "atqF": 1, "atqE": -1, "ataques": ["Cornada", "Derribo", "Golpe Cuerpo", "Avalancha", "Enfado", "Terremoto", "Persecución", "Golpe Roca"]}, {"id": "PKM_076", "dex": 76, "nombre": "Ditto", "nivel": 2, "tipo1": "Normal", "tipo2": "-", "ps": 25, "defF": 20, "defE": 20, "vel": 3, "atqF": 0, "atqE": 0, "ataques": ["Transformación", "Placaje", "Golpe Cuerpo", "Ataque Rápido", "Defensa Rizo", "Agilidad", "Gruñido", "Finta"]}, {"id": "PKM_077", "dex": 77, "nombre": "Arcanine", "nivel": 3, "tipo1": "Fuego", "tipo2": "-", "ps": 40, "defF": 28, "defE": 28, "vel": 7, "atqF": 1, "atqE": 1, "ataques": ["Lanzallamas", "Triturar", "Velocidad Extrema", "Colmillo Ígneo", "Llamarada", "Envite Ígneo", "Golpe Cuerpo", "Fuego Fatuo"]}, {"id": "PKM_078", "dex": 78, "nombre": "Aerodactyl", "nivel": 3, "tipo1": "Roca", "tipo2": "Volador", "ps": 40, "defF": 24, "defE": 26, "vel": 8, "atqF": 1, "atqE": 0, "ataques": ["Avalancha", "Golpe Aéreo", "Triturar", "Colmillo Ígneo", "Terremoto", "Pájaro Osado", "Golpe Cabeza", "Mordisco"]}, {"id": "PKM_079", "dex": 79, "nombre": "Snorlax", "nivel": 3, "tipo1": "Normal", "tipo2": "-", "ps": 40, "defF": 24, "defE": 38, "vel": 2, "atqF": 1, "atqE": 0, "ataques": ["Golpe Cuerpo", "Descanso", "Ronquido", "Terremoto", "Avalancha", "Rayo Hielo", "Lanzallamas", "Gigaimpacto"]}, {"id": "PKM_080", "dex": 80, "nombre": "Articuno", "nivel": "Legendario", "tipo1": "Hielo", "tipo2": "Volador", "ps": 50, "defF": 35, "defE": 42, "vel": 6, "atqF": 1, "atqE": 1, "ataques": ["Rayo Hielo", "Ventisca", "Golpe Aéreo", "Neblina", "Rayo Aurora", "Frío Polar", "Canto Helado", "Vuelo"]}, {"id": "PKM_081", "dex": 81, "nombre": "Moltres", "nivel": "Legendario", "tipo1": "Fuego", "tipo2": "Volador", "ps": 50, "defF": 32, "defE": 30, "vel": 6, "atqF": 1, "atqE": 2, "ataques": ["Lanzallamas", "Golpe Aéreo", "Llamarada", "Onda Ígnea", "Pájaro Osado", "Agilidad", "Fuego Fatuo", "Vuelo"]}, {"id": "PKM_082", "dex": 82, "nombre": "Zapdos", "nivel": "Legendario", "tipo1": "Eléctrico", "tipo2": "Volador", "ps": 50, "defF": 30, "defE": 32, "vel": 7, "atqF": 1, "atqE": 2, "ataques": ["Rayo", "Golpe Aéreo", "Trueno", "Onda Trueno", "Chispazo", "Agilidad", "Pico Taladro", "Carga"]}, {"id": "PKM_083", "dex": 83, "nombre": "Mew", "nivel": "Legendario", "tipo1": "Psíquico", "tipo2": "-", "ps": 50, "defF": 35, "defE": 35, "vel": 7, "atqF": 1, "atqE": 1, "ataques": ["Psíquico", "Transformación", "Metrónomo", "Bola Sombra", "Rayo Hielo", "Lanzallamas", "Rayo", "Recuperación"]}, {"id": "PKM_084", "dex": 84, "nombre": "Mewtwo", "nivel": "Legendario", "tipo1": "Psíquico", "tipo2": "-", "ps": 50, "defF": 32, "defE": 32, "vel": 8, "atqF": 1, "atqE": 2, "ataques": ["Psíquico", "Psicocarga", "Bola Sombra", "Rayo Hielo", "Onda Mental", "Recuperación", "Rayo", "Pulso Certero"]}, {"id": "PKM_085", "dex": 85, "nombre": "Bagon", "nivel": 1, "tipo1": "Dragón", "tipo2": "-", "ps": 15, "defF": 18, "defE": 16, "vel": 4, "atqF": 0, "atqE": -1, "ataques": ["Placaje", "Ascuas", "Mordisco", "Gruñido", "Furia Dragón", "Golpe Cabeza", "Ataque Arena", "Ciclón"]}, {"id": "PKM_086", "dex": 86, "nombre": "Shelgon", "nivel": 2, "tipo1": "Dragón", "tipo2": "-", "ps": 25, "defF": 34, "defE": 22, "vel": 3, "atqF": 1, "atqE": 0, "ataques": ["Golpe Cabeza", "Defensa Férrea", "Garra Dragón", "Pulso Dragón", "Fortaleza", "Furia Dragón", "Colmillo Ígneo", "Cuchillada"]}, {"id": "PKM_087", "dex": 87, "nombre": "Salamence", "nivel": 3, "tipo1": "Dragón", "tipo2": "Volador", "ps": 42, "defF": 32, "defE": 30, "vel": 6, "atqF": 2, "atqE": 2, "ataques": ["Garra Dragón", "Golpe Aéreo", "Lanzallamas", "Pulso Dragón", "Danza Dragón", "Enfado", "Vuelo", "Terremoto"]}, {"id": "PKM_088", "dex": 88, "nombre": "Beldum", "nivel": 1, "tipo1": "Acero", "tipo2": "Psíquico", "ps": 15, "defF": 26, "defE": 22, "vel": 2, "atqF": 0, "atqE": -1, "ataques": ["Garra Metal", "Defensa Férrea", "Confusión", "Agilidad", "Placaje", "Golpe Cabeza", "Ataque Rápido", "Giro Rápido"]}, {"id": "PKM_089", "dex": 89, "nombre": "Metang", "nivel": 2, "tipo1": "Acero", "tipo2": "Psíquico", "ps": 25, "defF": 34, "defE": 30, "vel": 3, "atqF": 1, "atqE": 1, "ataques": ["Garra Metal", "Defensa Férrea", "Cola Férrea", "Psicorrayo", "Extrasensorial", "Psíquico", "Onda Trueno", "Golpe Cuerpo"]}, {"id": "PKM_090", "dex": 90, "nombre": "Metagross", "nivel": 3, "tipo1": "Acero", "tipo2": "Psíquico", "ps": 42, "defF": 42, "defE": 34, "vel": 4, "atqF": 2, "atqE": 2, "ataques": ["Giro Bola", "Cola Férrea", "Foco Resplandor", "Psíquico", "Psicocarga", "Onda Mental", "Terremoto", "Puño Sombra"]}, {"id": "PKM_091", "dex": 91, "nombre": "Larvitar", "nivel": 1, "tipo1": "Roca", "tipo2": "Tierra", "ps": 15, "defF": 20, "defE": 18, "vel": 3, "atqF": 1, "atqE": -1, "ataques": ["Tumba Rocas", "Pedrada", "Lanzarrocas", "Ataque Arena", "Excavación", "Magnitud", "Mordisco", "Persecución"]}, {"id": "PKM_092", "dex": 92, "nombre": "Pupitar", "nivel": 2, "tipo1": "Roca", "tipo2": "Tierra", "ps": 25, "defF": 28, "defE": 26, "vel": 3, "atqF": 1, "atqE": 0, "ataques": ["Tumba Rocas", "Pedrada", "Avalancha", "Magnitud", "Excavación", "Disparo Lodo", "Triturar", "Defensa Férrea"]}, {"id": "PKM_093", "dex": 93, "nombre": "Tyranitar", "nivel": 3, "tipo1": "Roca", "tipo2": "Siniestro", "ps": 42, "defF": 38, "defE": 36, "vel": 4, "atqF": 2, "atqE": 1, "ataques": ["Avalancha", "Tumba Rocas", "Lanzarrocas", "Triturar", "Pulso Umbrío", "Tajo Umbrío", "Terremoto", "Lanzallamas"]}, {"id": "PKM_094", "dex": 94, "nombre": "Spheal", "nivel": 1, "tipo1": "Hielo", "tipo2": "Agua", "ps": 15, "defF": 20, "defE": 20, "vel": 2, "atqF": -1, "atqE": 0, "ataques": ["Rayo Burbuja", "Pistola Agua", "Burbuja", "Ataque Arena", "Gruñido", "Defensa Rizo", "Placaje", "Salpicadura"]}, {"id": "PKM_095", "dex": 95, "nombre": "Sealeo", "nivel": 2, "tipo1": "Hielo", "tipo2": "Agua", "ps": 25, "defF": 28, "defE": 28, "vel": 3, "atqF": 0, "atqE": 1, "ataques": ["Rayo Burbuja", "Pistola Agua", "Hidropulso", "Rayo Hielo", "Golpe Cuerpo", "Golpe Roca", "Refugio", "Derribo"]}, {"id": "PKM_096", "dex": 96, "nombre": "Walrein", "nivel": 3, "tipo1": "Hielo", "tipo2": "Agua", "ps": 42, "defF": 34, "defE": 34, "vel": 4, "atqF": 1, "atqE": 2, "ataques": ["Hidrobomba", "Ventisca", "Hidropulso", "Rayo Hielo", "Surf", "Frío Polar", "Golpe Cuerpo", "Terremoto"]}];
+    const EMBEDDED_ATTACKS = [{"id": 1, "ataque": "A Bocajarro", "tipo": "Lucha", "clase": "Físico", "cat": "Potente", "prio": "No", "d1": "Bloqueado", "d2": "2d10", "d3": "2d12", "dL": "3d10", "area": "No", "prec": 0, "efecto": "Gran potencia física cuerpo a cuerpo."}, {"id": 2, "ataque": "Absorbe", "tipo": "Planta", "clase": "Especial", "cat": "Básico", "prio": "No", "d1": "1d4", "d2": "2d4", "d3": "3d4", "dL": "3d4 + 2", "area": "No", "prec": 0, "efecto": "Recupera la mitad del daño infligido (mín. 1 PS)."}, {"id": 4, "ataque": "Acua Anillo", "tipo": "Agua", "clase": "Efecto", "cat": "Estado", "prio": "No", "d1": "Sin daño", "d2": "Sin daño", "d3": "Sin daño", "dL": "Sin daño", "area": "No", "prec": "AUTO", "efecto": "Recupera 1d4 PS al final de cada turno durante el combate."}, {"id": 5, "ataque": "Acua Cola", "tipo": "Agua", "clase": "Físico", "cat": "Medio", "prio": "No", "d1": "1d8", "d2": "2d8", "d3": "3d8", "dL": "3d8 + 2", "area": "No", "prec": -10, "efecto": "Golpe físico de agua potente pero algo impreciso."}, {"id": 6, "ataque": "Acua Jet", "tipo": "Agua", "clase": "Físico", "cat": "Básico", "prio": "Si", "d1": "1d4", "d2": "2d4", "d3": "3d4", "dL": "3d4 + 2", "area": "No", "prec": 0, "efecto": "Prioridad: ataca primero en el turno."}, {"id": 7, "ataque": "Agilidad", "tipo": "Psíquico", "clase": "Efecto", "cat": "Estado", "prio": "No", "d1": "Sin daño", "d2": "Sin daño", "d3": "Sin daño", "dL": "Sin daño", "area": "No", "prec": "AUTO", "efecto": "Aumenta la Velocidad del usuario en +2 temporalmente."}, {"id": 8, "ataque": "Aire Afilado", "tipo": "Volador", "clase": "Especial", "cat": "Estándar de Tipo", "prio": "No", "d1": "1d6", "d2": "2d6", "d3": "3d6", "dL": "3d6 + 2", "area": "No", "prec": 0, "efecto": "Mayor probabilidad de golpe crítico (91-100)."}, {"id": 9, "ataque": "Amortiguador", "tipo": "Normal", "clase": "Efecto", "cat": "Estado", "prio": "No", "d1": "Sin daño", "d2": "Sin daño", "d3": "Sin daño", "dL": "Sin daño", "area": "No", "prec": "AUTO", "efecto": "Recupera hasta la mitad de los PS máximos."}, {"id": 10, "ataque": "Anillo Ígneo", "tipo": "Fuego", "clase": "Especial", "cat": "Potente", "prio": "No", "d1": "Bloqueado", "d2": "2d10", "d3": "2d12", "dL": "3d10", "area": "No", "prec": -10, "efecto": "Ataque devastador; el usuario pierde el siguiente turno."}, {"id": 11, "ataque": "Arañazo", "tipo": "Normal", "clase": "Físico", "cat": "Básico", "prio": "No", "d1": "1d4", "d2": "2d4", "d3": "3d4", "dL": "3d4 + 2", "area": "No", "prec": 0, "efecto": "Ataque físico básico sin efecto adicional."}, {"id": 12, "ataque": "Ascuas", "tipo": "Fuego", "clase": "Especial", "cat": "Estándar de Tipo", "prio": "No", "d1": "1d6", "d2": "2d6", "d3": "3d6", "dL": "3d6 + 2", "area": "No", "prec": 0, "efecto": "Con 90+ en tirada puede quemar al objetivo."}, {"id": 14, "ataque": "Ataque Ala", "tipo": "Volador", "clase": "Físico", "cat": "Estándar de Tipo", "prio": "No", "d1": "1d6", "d2": "2d6", "d3": "3d6", "dL": "3d6 + 2", "area": "No", "prec": 0, "efecto": "Golpe físico rápido con las alas."}, {"id": 15, "ataque": "Ataque Arena", "tipo": "Tierra", "clase": "Efecto", "cat": "Estado", "prio": "No", "d1": "Sin daño", "d2": "Sin daño", "d3": "Sin daño", "dL": "Sin daño", "area": "No", "prec": "AUTO", "efecto": "Reduce en -10 la precisión del objetivo."}, {"id": 13, "ataque": "Ataque Aéreo", "tipo": "Volador", "clase": "Físico", "cat": "Potente", "prio": "No", "d1": "Bloqueado", "d2": "2d10", "d3": "2d12", "dL": "3d10", "area": "No", "prec": -10, "efecto": "Golpe aéreo contundente; puede hacer retroceder."}, {"id": 16, "ataque": "Ataque Rápido", "tipo": "Normal", "clase": "Físico", "cat": "Básico", "prio": "Si", "d1": "1d4", "d2": "2d4", "d3": "3d4", "dL": "3d4 + 2", "area": "No", "prec": 0, "efecto": "Prioridad: ataca primero en el turno."}, {"id": 17, "ataque": "Autodestrucción", "tipo": "Normal", "clase": "Físico", "cat": "Potente", "prio": "No", "d1": "Bloqueado", "d2": "2d10", "d3": "2d12", "dL": "3d10", "area": "Si", "prec": 0, "efecto": "Daño masivo en área; debilita al usuario."}, {"id": 18, "ataque": "Avalancha", "tipo": "Roca", "clase": "Físico", "cat": "Medio", "prio": "No", "d1": "1d8", "d2": "2d8", "d3": "3d8", "dL": "3d8 + 2", "area": "Si", "prec": -10, "efecto": "Golpea a rivales en área y puede hacer retroceder."}, {"id": 19, "ataque": "Azote", "tipo": "Normal", "clase": "Físico", "cat": "Básico", "prio": "No", "d1": "1d4", "d2": "2d4", "d3": "3d4", "dL": "3d4 + 2", "area": "No", "prec": 0, "efecto": "Mayor daño cuantos menos PS tenga el usuario."}, {"id": 20, "ataque": "Bola Sombra", "tipo": "Fantasma", "clase": "Especial", "cat": "Medio", "prio": "No", "d1": "1d8", "d2": "2d8", "d3": "3d8", "dL": "3d8 + 2", "area": "No", "prec": 0, "efecto": "Puede reducir la Def. Especial del objetivo."}, {"id": 21, "ataque": "Bomba Huevo", "tipo": "Normal", "clase": "Físico", "cat": "Medio", "prio": "No", "d1": "1d8", "d2": "2d8", "d3": "3d8", "dL": "3d8 + 2", "area": "No", "prec": -10, "efecto": "Proyectil contundente de impacto directo."}, {"id": 22, "ataque": "Bomba Lodo", "tipo": "Veneno", "clase": "Especial", "cat": "Medio", "prio": "No", "d1": "1d8", "d2": "2d8", "d3": "3d8", "dL": "3d8 + 2", "area": "No", "prec": 0, "efecto": "Con 85+ en tirada envenena al objetivo."}, {"id": 23, "ataque": "Bomba Sónica", "tipo": "Normal", "clase": "Especial", "cat": "Básico", "prio": "No", "d1": "1d4", "d2": "2d4", "d3": "3d4", "dL": "3d4 + 2", "area": "No", "prec": 0, "efecto": "Onda de choque rápida de daño constante."}, {"id": 24, "ataque": "Burbuja", "tipo": "Agua", "clase": "Especial", "cat": "Básico", "prio": "No", "d1": "1d4", "d2": "2d4", "d3": "3d4", "dL": "3d4 + 2", "area": "Si", "prec": 0, "efecto": "Disparo de burbujas que puede bajar Velocidad."}, {"id": 25, "ataque": "Canto", "tipo": "Normal", "clase": "Efecto", "cat": "Estado", "prio": "No", "d1": "Sin daño", "d2": "Sin daño", "d3": "Sin daño", "dL": "Sin daño", "area": "No", "prec": -15, "efecto": "Duerme al objetivo si acierta la tirada."}, {"id": 26, "ataque": "Canto Helado", "tipo": "Hielo", "clase": "Físico", "cat": "Básico", "prio": "Si", "d1": "1d4", "d2": "2d4", "d3": "3d4", "dL": "3d4 + 2", "area": "No", "prec": 0, "efecto": "Prioridad: fragmento de hielo veloz."}, {"id": 27, "ataque": "Carga", "tipo": "Eléctrico", "clase": "Efecto", "cat": "Estado", "prio": "No", "d1": "Sin daño", "d2": "Sin daño", "d3": "Sin daño", "dL": "Sin daño", "area": "No", "prec": "AUTO", "efecto": "Potencia el siguiente ataque Eléctrico en +1d6."}, {"id": 28, "ataque": "Cascada", "tipo": "Agua", "clase": "Físico", "cat": "Medio", "prio": "No", "d1": "1d8", "d2": "2d8", "d3": "3d8", "dL": "3d8 + 2", "area": "No", "prec": 0, "efecto": "Golpe físico de agua fiable; puede hacer retroceder."}, {"id": 29, "ataque": "Chispazo", "tipo": "Eléctrico", "clase": "Especial", "cat": "Medio", "prio": "No", "d1": "1d8", "d2": "2d8", "d3": "3d8", "dL": "3d8 + 2", "area": "Si", "prec": 0, "efecto": "Descarga eléctrica en área; puede paralizar."}, {"id": 30, "ataque": "Ciclón", "tipo": "Dragón", "clase": "Especial", "cat": "Básico", "prio": "No", "d1": "1d4", "d2": "2d4", "d3": "3d4", "dL": "3d4 + 2", "area": "Si", "prec": 0, "efecto": "Torbellino dracónico que golpea a los rivales."}, {"id": 31, "ataque": "Cola Férrea", "tipo": "Acero", "clase": "Físico", "cat": "Medio", "prio": "No", "d1": "1d8", "d2": "2d8", "d3": "3d8", "dL": "3d8 + 2", "area": "No", "prec": -10, "efecto": "Golpe metálico pesado; puede bajar Defensa."}, {"id": 32, "ataque": "Colmillo Ígneo", "tipo": "Fuego", "clase": "Físico", "cat": "Estándar de Tipo", "prio": "No", "d1": "1d6", "d2": "2d6", "d3": "3d6", "dL": "3d6 + 2", "area": "No", "prec": 0, "efecto": "Mordisco ardiente; puede quemar o hacer retroceder."}, {"id": 33, "ataque": "Confusión", "tipo": "Psíquico", "clase": "Especial", "cat": "Básico", "prio": "No", "d1": "1d4", "d2": "2d4", "d3": "3d4", "dL": "3d4 + 2", "area": "No", "prec": 0, "efecto": "Con 90+ en tirada confunde al objetivo."}, {"id": 34, "ataque": "Constricción", "tipo": "Normal", "clase": "Físico", "cat": "Básico", "prio": "No", "d1": "1d4", "d2": "2d4", "d3": "3d4", "dL": "3d4 + 2", "area": "No", "prec": 0, "efecto": "Aprisiona al objetivo y reduce su Velocidad."}, {"id": 35, "ataque": "Cornada", "tipo": "Normal", "clase": "Físico", "cat": "Estándar de Tipo", "prio": "No", "d1": "1d6", "d2": "2d6", "d3": "3d6", "dL": "3d6 + 2", "area": "No", "prec": 0, "efecto": "Embiste físico directo con el cuerno."}, {"id": 36, "ataque": "Cuchillada", "tipo": "Normal", "clase": "Físico", "cat": "Estándar de Tipo", "prio": "No", "d1": "1d6", "d2": "2d6", "d3": "3d6", "dL": "3d6 + 2", "area": "No", "prec": 0, "efecto": "Mayor probabilidad de golpe crítico (91-100)."}, {"id": 37, "ataque": "Danza Dragón", "tipo": "Dragón", "clase": "Efecto", "cat": "Estado", "prio": "No", "d1": "Sin daño", "d2": "Sin daño", "d3": "Sin daño", "dL": "Sin daño", "area": "No", "prec": "AUTO", "efecto": "Aumenta Ataque Físico y Velocidad en +1."}, {"id": 38, "ataque": "Danza Pluma", "tipo": "Volador", "clase": "Efecto", "cat": "Estado", "prio": "No", "d1": "Sin daño", "d2": "Sin daño", "d3": "Sin daño", "dL": "Sin daño", "area": "No", "prec": "AUTO", "efecto": "Reduce en -2 el Ataque Físico del rival."}, {"id": 39, "ataque": "Danza Pétalo", "tipo": "Planta", "clase": "Especial", "cat": "Potente", "prio": "No", "d1": "Bloqueado", "d2": "2d10", "d3": "2d12", "dL": "3d10", "area": "No", "prec": 0, "efecto": "Tormenta de pétalos devastadora; confunde tras 2 turnos."}, {"id": 40, "ataque": "Defensa Férrea", "tipo": "Acero", "clase": "Efecto", "cat": "Estado", "prio": "No", "d1": "Sin daño", "d2": "Sin daño", "d3": "Sin daño", "dL": "Sin daño", "area": "No", "prec": "AUTO", "efecto": "Aumenta la Defensa Física en +8 temporalmente."}, {"id": 41, "ataque": "Defensa Metálica", "tipo": "Acero", "clase": "Efecto", "cat": "Estado", "prio": "No", "d1": "Sin daño", "d2": "Sin daño", "d3": "Sin daño", "dL": "Sin daño", "area": "No", "prec": "AUTO", "efecto": "Aumenta la Defensa Física en +6 temporalmente."}, {"id": 42, "ataque": "Defensa Rizo", "tipo": "Normal", "clase": "Efecto", "cat": "Estado", "prio": "No", "d1": "Sin daño", "d2": "Sin daño", "d3": "Sin daño", "dL": "Sin daño", "area": "No", "prec": "AUTO", "efecto": "Aumenta la Defensa Física en +5 temporalmente."}, {"id": 43, "ataque": "Derribo", "tipo": "Normal", "clase": "Físico", "cat": "Medio", "prio": "No", "d1": "1d8", "d2": "2d8", "d3": "3d8", "dL": "3d8 + 2", "area": "No", "prec": -10, "efecto": "Placaje potente; el usuario recibe 2 PS de retroceso."}, {"id": 44, "ataque": "Desarme", "tipo": "Siniestro", "clase": "Físico", "cat": "Estándar de Tipo", "prio": "No", "d1": "1d6", "d2": "2d6", "d3": "3d6", "dL": "3d6 + 2", "area": "No", "prec": 0, "efecto": "Inutiliza el objeto equipado del objetivo."}, {"id": 45, "ataque": "Descanso", "tipo": "Psíquico", "clase": "Efecto", "cat": "Estado", "prio": "No", "d1": "Sin daño", "d2": "Sin daño", "d3": "Sin daño", "dL": "Sin daño", "area": "No", "prec": "AUTO", "efecto": "Recupera todos los PS y cura estados; duerme 2 turnos."}, {"id": 46, "ataque": "Disparo Demora", "tipo": "Bicho", "clase": "Efecto", "cat": "Estado", "prio": "No", "d1": "Sin daño", "d2": "Sin daño", "d3": "Sin daño", "dL": "Sin daño", "area": "Si", "prec": "AUTO", "efecto": "Reduce en -2 la Velocidad de los rivales."}, {"id": 47, "ataque": "Disparo Lodo", "tipo": "Tierra", "clase": "Especial", "cat": "Básico", "prio": "No", "d1": "1d4", "d2": "2d4", "d3": "3d4", "dL": "3d4 + 2", "area": "No", "prec": 0, "efecto": "Lanza lodo que reduce la Velocidad del rival."}, {"id": 48, "ataque": "Doble Bofetón", "tipo": "Normal", "clase": "Físico", "cat": "Básico", "prio": "No", "d1": "1d4", "d2": "2d4", "d3": "3d4", "dL": "3d4 + 2", "area": "No", "prec": -10, "efecto": "Golpea 2 veces seguidas si acierta."}, {"id": 49, "ataque": "Doble Equipo", "tipo": "Normal", "clase": "Efecto", "cat": "Estado", "prio": "No", "d1": "Sin daño", "d2": "Sin daño", "d3": "Sin daño", "dL": "Sin daño", "area": "No", "prec": "AUTO", "efecto": "Aumenta la evasión (+10 a ambas Defensas)."}, {"id": 50, "ataque": "Doble Filo", "tipo": "Normal", "clase": "Físico", "cat": "Potente", "prio": "No", "d1": "Bloqueado", "d2": "2d10", "d3": "2d12", "dL": "3d10", "area": "No", "prec": 0, "efecto": "Ataque temerario; el usuario sufre 1d4 de retroceso."}, {"id": 51, "ataque": "Doble Patada", "tipo": "Lucha", "clase": "Físico", "cat": "Básico", "prio": "No", "d1": "1d4", "d2": "2d4", "d3": "3d4", "dL": "3d4 + 2", "area": "No", "prec": 0, "efecto": "Dos patadas rápidas en el mismo turno."}, {"id": 52, "ataque": "Drenadoras", "tipo": "Planta", "clase": "Efecto", "cat": "Estado", "prio": "No", "d1": "Sin daño", "d2": "Sin daño", "d3": "Sin daño", "dL": "Sin daño", "area": "No", "prec": 0, "efecto": "Roba 1d4 PS al rival al final de cada turno."}, {"id": 53, "ataque": "Drenaje", "tipo": "Planta", "clase": "Especial", "cat": "Estándar de Tipo", "prio": "No", "d1": "1d6", "d2": "2d6", "d3": "3d6", "dL": "3d6 + 2", "area": "No", "prec": 0, "efecto": "Recupera la mitad del daño infligido."}, {"id": 54, "ataque": "Dulce Aroma", "tipo": "Normal", "clase": "Efecto", "cat": "Estado", "prio": "No", "d1": "Sin daño", "d2": "Sin daño", "d3": "Sin daño", "dL": "Sin daño", "area": "Si", "prec": "AUTO", "efecto": "Reduce en -8 la evasión/defensa de los rivales."}, {"id": 55, "ataque": "Día de Pago", "tipo": "Normal", "clase": "Físico", "cat": "Básico", "prio": "No", "d1": "1d4", "d2": "2d4", "d3": "3d4", "dL": "3d4 + 2", "area": "No", "prec": 0, "efecto": "Arroja monedas; otorga Pc extra al ganar el combate."}, {"id": 56, "ataque": "Encanto", "tipo": "Normal", "clase": "Efecto", "cat": "Estado", "prio": "No", "d1": "Sin daño", "d2": "Sin daño", "d3": "Sin daño", "dL": "Sin daño", "area": "No", "prec": "AUTO", "efecto": "Reduce en -2 el Ataque Físico del objetivo."}, {"id": 57, "ataque": "Enfado", "tipo": "Dragón", "clase": "Físico", "cat": "Potente", "prio": "No", "d1": "Bloqueado", "d2": "2d10", "d3": "2d12", "dL": "3d10", "area": "No", "prec": 0, "efecto": "Furia desatada durante 2 turnos; luego confunde."}, {"id": 58, "ataque": "Enredo", "tipo": "Planta", "clase": "Físico", "cat": "Básico", "prio": "No", "d1": "1d4", "d2": "2d4", "d3": "3d4", "dL": "3d4 + 2", "area": "No", "prec": 0, "efecto": "Inmoviliza levemente y baja Velocidad en -1."}, {"id": 59, "ataque": "Envite Ígneo", "tipo": "Fuego", "clase": "Físico", "cat": "Potente", "prio": "No", "d1": "Bloqueado", "d2": "2d10", "d3": "2d12", "dL": "3d10", "area": "No", "prec": 0, "efecto": "Placaje envuelto en llamas; 1d4 de retroceso."}, {"id": 60, "ataque": "Espacio Raro", "tipo": "Psíquico", "clase": "Efecto", "cat": "Estado", "prio": "No", "d1": "Sin daño", "d2": "Sin daño", "d3": "Sin daño", "dL": "Sin daño", "area": "Si", "prec": "AUTO", "efecto": "Invierte el orden de iniciativa por Velocidad durante 3 turnos."}, {"id": 61, "ataque": "Estoicismo", "tipo": "Bicho", "clase": "Especial", "cat": "Básico", "prio": "No", "d1": "1d4", "d2": "2d4", "d3": "3d4", "dL": "3d4 + 2", "area": "Si", "prec": 0, "efecto": "Reduce en -1 el Ataque Especial de los rivales."}, {"id": 62, "ataque": "Excavación", "tipo": "Tierra", "clase": "Físico", "cat": "Medio", "prio": "No", "d1": "1d8", "d2": "2d8", "d3": "3d8", "dL": "3d8 + 2", "area": "No", "prec": 0, "efecto": "Se oculta bajo tierra 1 turno y ataca al siguiente."}, {"id": 63, "ataque": "Excavar", "tipo": "Tierra", "clase": "Físico", "cat": "Medio", "prio": "No", "d1": "1d8", "d2": "2d8", "d3": "3d8", "dL": "3d8 + 2", "area": "No", "prec": 0, "efecto": "Se oculta bajo tierra 1 turno y ataca al siguiente."}, {"id": 64, "ataque": "Explosión", "tipo": "Normal", "clase": "Físico", "cat": "Potente", "prio": "No", "d1": "Bloqueado", "d2": "2d10", "d3": "2d12", "dL": "3d10", "area": "Si", "prec": 0, "efecto": "Estallido total en área; debilita al usuario."}, {"id": 65, "ataque": "Extrasensorial", "tipo": "Psíquico", "clase": "Especial", "cat": "Medio", "prio": "No", "d1": "1d8", "d2": "2d8", "d3": "3d8", "dL": "3d8 + 2", "area": "No", "prec": 0, "efecto": "Onda psíquica; puede hacer retroceder."}, {"id": 66, "ataque": "Finta", "tipo": "Siniestro", "clase": "Físico", "cat": "Estándar de Tipo", "prio": "No", "d1": "1d6", "d2": "2d6", "d3": "3d6", "dL": "3d6 + 2", "area": "No", "prec": "AUTO", "efecto": "No falla (ignora evasión, salvo pifia 01-04)."}, {"id": 67, "ataque": "Foco Resplandor", "tipo": "Acero", "clase": "Especial", "cat": "Medio", "prio": "No", "d1": "1d8", "d2": "2d8", "d3": "3d8", "dL": "3d8 + 2", "area": "No", "prec": 0, "efecto": "Haz de luz metálica; puede bajar Def. Especial."}, {"id": 68, "ataque": "Fortaleza", "tipo": "Normal", "clase": "Efecto", "cat": "Estado", "prio": "No", "d1": "Sin daño", "d2": "Sin daño", "d3": "Sin daño", "dL": "Sin daño", "area": "No", "prec": "AUTO", "efecto": "Aumenta la Defensa Física en +5 temporalmente."}, {"id": 69, "ataque": "Frío Polar", "tipo": "Hielo", "clase": "Especial", "cat": "Potente", "prio": "No", "d1": "Bloqueado", "d2": "2d10", "d3": "2d12", "dL": "3d10", "area": "No", "prec": -15, "efecto": "Ventisca extrema de enorme potencia helada."}, {"id": 70, "ataque": "Fuego Fatuo", "tipo": "Fuego", "clase": "Efecto", "cat": "Estado", "prio": "No", "d1": "Sin daño", "d2": "Sin daño", "d3": "Sin daño", "dL": "Sin daño", "area": "No", "prec": -10, "efecto": "Quema al objetivo si acierta la tirada."}, {"id": 71, "ataque": "Fuerza", "tipo": "Normal", "clase": "Físico", "cat": "Medio", "prio": "No", "d1": "1d8", "d2": "2d8", "d3": "3d8", "dL": "3d8 + 2", "area": "No", "prec": 0, "efecto": "Golpe físico contundente sin efecto secundario."}, {"id": 72, "ataque": "Furia", "tipo": "Normal", "clase": "Físico", "cat": "Básico", "prio": "No", "d1": "1d4", "d2": "2d4", "d3": "3d4", "dL": "3d4 + 2", "area": "No", "prec": 0, "efecto": "Aumenta el daño si el usuario recibe golpes."}, {"id": 73, "ataque": "Furia Dragón", "tipo": "Dragón", "clase": "Especial", "cat": "Estándar de Tipo", "prio": "No", "d1": "1d6", "d2": "2d6", "d3": "3d6", "dL": "3d6 + 2", "area": "No", "prec": 0, "efecto": "Onda dracónica directa de daño estable."}, {"id": 74, "ataque": "Garra Dragón", "tipo": "Dragón", "clase": "Físico", "cat": "Medio", "prio": "No", "d1": "1d8", "d2": "2d8", "d3": "3d8", "dL": "3d8 + 2", "area": "No", "prec": 0, "efecto": "Zarpazo dracónico limpio de alta precisión."}, {"id": 75, "ataque": "Garra Metal", "tipo": "Acero", "clase": "Físico", "cat": "Básico", "prio": "No", "d1": "1d4", "d2": "2d4", "d3": "3d4", "dL": "3d4 + 2", "area": "No", "prec": 0, "efecto": "Con 90+ en tirada sube Ataque Físico en +1."}, {"id": 76, "ataque": "Garra Umbría", "tipo": "Fantasma", "clase": "Físico", "cat": "Estándar de Tipo", "prio": "No", "d1": "1d6", "d2": "2d6", "d3": "3d6", "dL": "3d6 + 2", "area": "No", "prec": 0, "efecto": "Mayor probabilidad de golpe crítico (91-100)."}, {"id": 77, "ataque": "Gigadrenado", "tipo": "Planta", "clase": "Especial", "cat": "Medio", "prio": "No", "d1": "1d8", "d2": "2d8", "d3": "3d8", "dL": "3d8 + 2", "area": "No", "prec": 0, "efecto": "Recupera la mitad del daño infligido."}, {"id": 78, "ataque": "Gigaimpacto", "tipo": "Normal", "clase": "Físico", "cat": "Potente", "prio": "No", "d1": "Bloqueado", "d2": "2d10", "d3": "2d12", "dL": "3d10", "area": "No", "prec": -10, "efecto": "Carga total; el usuario pierde el siguiente turno."}, {"id": 79, "ataque": "Giro Bola", "tipo": "Acero", "clase": "Físico", "cat": "Estándar de Tipo", "prio": "No", "d1": "1d6", "d2": "2d6", "d3": "3d6", "dL": "3d6 + 2", "area": "No", "prec": 0, "efecto": "Más potente cuanto más lento sea el usuario."}, {"id": 80, "ataque": "Giro Rápido", "tipo": "Normal", "clase": "Físico", "cat": "Básico", "prio": "No", "d1": "1d4", "d2": "2d4", "d3": "3d4", "dL": "3d4 + 2", "area": "No", "prec": 0, "efecto": "Libera de ataduras/Drenadoras y sube Velocidad +1."}, {"id": 81, "ataque": "Golpe Aéreo", "tipo": "Volador", "clase": "Físico", "cat": "Estándar de Tipo", "prio": "No", "d1": "1d6", "d2": "2d6", "d3": "3d6", "dL": "3d6 + 2", "area": "No", "prec": "AUTO", "efecto": "No falla (ignora evasión, salvo pifia 01-04)."}, {"id": 82, "ataque": "Golpe Bajo", "tipo": "Siniestro", "clase": "Físico", "cat": "Estándar de Tipo", "prio": "Si", "d1": "1d6", "d2": "2d6", "d3": "3d6", "dL": "3d6 + 2", "area": "No", "prec": 0, "efecto": "Prioridad si el rival prepara un ataque ofensivo."}, {"id": 83, "ataque": "Golpe Cabeza", "tipo": "Normal", "clase": "Físico", "cat": "Estándar de Tipo", "prio": "No", "d1": "1d6", "d2": "2d6", "d3": "3d6", "dL": "3d6 + 2", "area": "No", "prec": 0, "efecto": "Con 85+ en tirada puede hacer retroceder."}, {"id": 84, "ataque": "Golpe Cuerpo", "tipo": "Normal", "clase": "Físico", "cat": "Medio", "prio": "No", "d1": "1d8", "d2": "2d8", "d3": "3d8", "dL": "3d8 + 2", "area": "No", "prec": 0, "efecto": "Con 85+ en tirada paraliza al objetivo."}, {"id": 85, "ataque": "Golpe Karate", "tipo": "Lucha", "clase": "Físico", "cat": "Básico", "prio": "No", "d1": "1d4", "d2": "2d4", "d3": "3d4", "dL": "3d4 + 2", "area": "No", "prec": 0, "efecto": "Mayor probabilidad de golpe crítico (91-100)."}, {"id": 86, "ataque": "Golpe Roca", "tipo": "Lucha", "clase": "Físico", "cat": "Básico", "prio": "No", "d1": "1d4", "d2": "2d4", "d3": "3d4", "dL": "3d4 + 2", "area": "No", "prec": 0, "efecto": "Puede reducir la Defensa Física del objetivo."}, {"id": 87, "ataque": "Gruñido", "tipo": "Normal", "clase": "Efecto", "cat": "Estado", "prio": "No", "d1": "Sin daño", "d2": "Sin daño", "d3": "Sin daño", "dL": "Sin daño", "area": "Si", "prec": "AUTO", "efecto": "Reduce en -1 el Ataque Físico de los rivales."}, {"id": 88, "ataque": "Guillotina", "tipo": "Normal", "clase": "Físico", "cat": "Potente", "prio": "No", "d1": "Bloqueado", "d2": "2d10", "d3": "2d12", "dL": "3d10", "area": "No", "prec": -15, "efecto": "Corte brutal; crítico devastador con 95+."}, {"id": 89, "ataque": "Hidrobomba", "tipo": "Agua", "clase": "Especial", "cat": "Potente", "prio": "No", "d1": "Bloqueado", "d2": "2d10", "d3": "2d12", "dL": "3d10", "area": "No", "prec": -10, "efecto": "Torrente de agua de gran potencia pero impreciso."}, {"id": 90, "ataque": "Hidrocañón", "tipo": "Agua", "clase": "Especial", "cat": "Potente", "prio": "No", "d1": "Bloqueado", "d2": "2d10", "d3": "2d12", "dL": "3d10", "area": "No", "prec": -10, "efecto": "Cañón acuático; el usuario pierde el siguiente turno."}, {"id": 91, "ataque": "Hidropulso", "tipo": "Agua", "clase": "Especial", "cat": "Estándar de Tipo", "prio": "No", "d1": "1d6", "d2": "2d6", "d3": "3d6", "dL": "3d6 + 2", "area": "No", "prec": 0, "efecto": "Con 90+ en tirada puede confundir al rival."}, {"id": 92, "ataque": "Hipercolmillo", "tipo": "Normal", "clase": "Físico", "cat": "Medio", "prio": "No", "d1": "1d8", "d2": "2d8", "d3": "3d8", "dL": "3d8 + 2", "area": "No", "prec": -10, "efecto": "Mordisco potente; puede hacer retroceder."}, {"id": 93, "ataque": "Hipnosis", "tipo": "Psíquico", "clase": "Efecto", "cat": "Estado", "prio": "No", "d1": "Sin daño", "d2": "Sin daño", "d3": "Sin daño", "dL": "Sin daño", "area": "No", "prec": -15, "efecto": "Duerme al objetivo si acierta la tirada."}, {"id": 94, "ataque": "Hoja Afilada", "tipo": "Planta", "clase": "Físico", "cat": "Estándar de Tipo", "prio": "No", "d1": "1d6", "d2": "2d6", "d3": "3d6", "dL": "3d6 + 2", "area": "Si", "prec": 0, "efecto": "Mayor probabilidad de golpe crítico (91-100)."}, {"id": 95, "ataque": "Impactrueno", "tipo": "Eléctrico", "clase": "Especial", "cat": "Básico", "prio": "No", "d1": "1d4", "d2": "2d4", "d3": "3d4", "dL": "3d4 + 2", "area": "No", "prec": 0, "efecto": "Con 90+ en tirada paraliza al objetivo."}, {"id": 96, "ataque": "Infortunio", "tipo": "Fantasma", "clase": "Especial", "cat": "Estándar de Tipo", "prio": "No", "d1": "1d6", "d2": "2d6", "d3": "3d6", "dL": "3d6 + 2", "area": "No", "prec": 0, "efecto": "Añade +1d6 si el rival sufre un estado alterado."}, {"id": 97, "ataque": "Juego Sucio", "tipo": "Siniestro", "clase": "Físico", "cat": "Medio", "prio": "No", "d1": "1d8", "d2": "2d8", "d3": "3d8", "dL": "3d8 + 2", "area": "No", "prec": 0, "efecto": "Usa el modificador de Ataque del rival si es mayor."}, {"id": 98, "ataque": "Lanzallamas", "tipo": "Fuego", "clase": "Especial", "cat": "Medio", "prio": "No", "d1": "1d8", "d2": "2d8", "d3": "3d8", "dL": "3d8 + 2", "area": "No", "prec": 0, "efecto": "Con 90+ en tirada quema al objetivo."}, {"id": 99, "ataque": "Lanzarrocas", "tipo": "Roca", "clase": "Físico", "cat": "Básico", "prio": "No", "d1": "1d4", "d2": "2d4", "d3": "3d4", "dL": "3d4 + 2", "area": "No", "prec": -10, "efecto": "Arroja rocas contundentes contra el objetivo."}, {"id": 100, "ataque": "Lengüetazo", "tipo": "Fantasma", "clase": "Físico", "cat": "Básico", "prio": "No", "d1": "1d4", "d2": "2d4", "d3": "3d4", "dL": "3d4 + 2", "area": "No", "prec": 0, "efecto": "Con 85+ en tirada paraliza al objetivo."}, {"id": 101, "ataque": "Llamarada", "tipo": "Fuego", "clase": "Especial", "cat": "Potente", "prio": "No", "d1": "Bloqueado", "d2": "2d10", "d3": "2d12", "dL": "3d10", "area": "No", "prec": -10, "efecto": "Explosión ígnea; con 90+ quema al objetivo."}, {"id": 102, "ataque": "Látigo Cepa", "tipo": "Planta", "clase": "Físico", "cat": "Básico", "prio": "No", "d1": "1d4", "d2": "2d4", "d3": "3d4", "dL": "3d4 + 2", "area": "No", "prec": 0, "efecto": "Ataque físico de planta rápido y preciso."}, {"id": 103, "ataque": "Magnitud", "tipo": "Tierra", "clase": "Físico", "cat": "Estándar de Tipo", "prio": "No", "d1": "1d6", "d2": "2d6", "d3": "3d6", "dL": "3d6 + 2", "area": "Si", "prec": 0, "efecto": "Temblor sísmico que golpea a todos en el suelo."}, {"id": 104, "ataque": "Maldición", "tipo": "Fantasma", "clase": "Efecto", "cat": "Estado", "prio": "No", "d1": "Sin daño", "d2": "Sin daño", "d3": "Sin daño", "dL": "Sin daño", "area": "No", "prec": "AUTO", "efecto": "Baja Velocidad -1 y sube Ataque y Defensa."}, {"id": 105, "ataque": "Megacuerno", "tipo": "Bicho", "clase": "Físico", "cat": "Potente", "prio": "No", "d1": "Bloqueado", "d2": "2d10", "d3": "2d12", "dL": "3d10", "area": "No", "prec": -10, "efecto": "Embestida devastadora de tipo Bicho."}, {"id": 106, "ataque": "Metrónomo", "tipo": "Normal", "clase": "Especial", "cat": "Estándar de Tipo", "prio": "No", "d1": "1d6", "d2": "2d6", "d3": "3d6", "dL": "3d6 + 2", "area": "No", "prec": 0, "efecto": "Ejecuta un movimiento aleatorio del catálogo."}, {"id": 107, "ataque": "Mofa", "tipo": "Siniestro", "clase": "Efecto", "cat": "Estado", "prio": "No", "d1": "Sin daño", "d2": "Sin daño", "d3": "Sin daño", "dL": "Sin daño", "area": "No", "prec": "AUTO", "efecto": "Impide al rival usar movimientos de Estado 2 turnos."}, {"id": 108, "ataque": "Mordisco", "tipo": "Siniestro", "clase": "Físico", "cat": "Estándar de Tipo", "prio": "No", "d1": "1d6", "d2": "2d6", "d3": "3d6", "dL": "3d6 + 2", "area": "No", "prec": 0, "efecto": "Con 85+ en tirada puede hacer retroceder."}, {"id": 109, "ataque": "Neblina", "tipo": "Hielo", "clase": "Efecto", "cat": "Estado", "prio": "No", "d1": "Sin daño", "d2": "Sin daño", "d3": "Sin daño", "dL": "Sin daño", "area": "Si", "prec": "AUTO", "efecto": "Protege al equipo de reducciones de estadísticas."}, {"id": 110, "ataque": "Onda Mental", "tipo": "Psíquico", "clase": "Especial", "cat": "Potente", "prio": "No", "d1": "Bloqueado", "d2": "2d10", "d3": "2d12", "dL": "3d10", "area": "No", "prec": 0, "efecto": "Pulso psíquico puro que golpea Defensa Física."}, {"id": 111, "ataque": "Onda Trueno", "tipo": "Eléctrico", "clase": "Efecto", "cat": "Estado", "prio": "No", "d1": "Sin daño", "d2": "Sin daño", "d3": "Sin daño", "dL": "Sin daño", "area": "No", "prec": -10, "efecto": "Paraliza al objetivo si acierta la tirada."}, {"id": 112, "ataque": "Onda Tóxica", "tipo": "Veneno", "clase": "Especial", "cat": "Medio", "prio": "No", "d1": "1d8", "d2": "2d8", "d3": "3d8", "dL": "3d8 + 2", "area": "Si", "prec": 0, "efecto": "Ola venenosa en área; puede envenenar."}, {"id": 113, "ataque": "Onda Ígnea", "tipo": "Fuego", "clase": "Especial", "cat": "Medio", "prio": "No", "d1": "1d8", "d2": "2d8", "d3": "3d8", "dL": "3d8 + 2", "area": "Si", "prec": -10, "efecto": "Aliento abrasador en área; puede quemar."}, {"id": 114, "ataque": "Pantalla de Humo", "tipo": "Normal", "clase": "Efecto", "cat": "Estado", "prio": "No", "d1": "Sin daño", "d2": "Sin daño", "d3": "Sin daño", "dL": "Sin daño", "area": "No", "prec": "AUTO", "efecto": "Reduce en -10 la precisión del objetivo."}, {"id": 115, "ataque": "Paralizador", "tipo": "Planta", "clase": "Efecto", "cat": "Estado", "prio": "No", "d1": "Sin daño", "d2": "Sin daño", "d3": "Sin daño", "dL": "Sin daño", "area": "No", "prec": -15, "efecto": "Esporas que paralizan al objetivo si aciertan."}, {"id": 116, "ataque": "Patada Baja", "tipo": "Lucha", "clase": "Físico", "cat": "Estándar de Tipo", "prio": "No", "d1": "1d6", "d2": "2d6", "d3": "3d6", "dL": "3d6 + 2", "area": "No", "prec": 0, "efecto": "Derriba al rival; más eficaz contra rivales pesados."}, {"id": 117, "ataque": "Pataleo", "tipo": "Tierra", "clase": "Físico", "cat": "Básico", "prio": "No", "d1": "1d4", "d2": "2d4", "d3": "3d4", "dL": "3d4 + 2", "area": "No", "prec": 0, "efecto": "Golpe al suelo; duplica dado si falló el turno previo."}, {"id": 118, "ataque": "Pedrada", "tipo": "Roca", "clase": "Físico", "cat": "Básico", "prio": "No", "d1": "1d4", "d2": "2d4", "d3": "3d4", "dL": "3d4 + 2", "area": "No", "prec": -10, "efecto": "Lanza 2 a 3 piedras seguidas."}, {"id": 119, "ataque": "Persecución", "tipo": "Siniestro", "clase": "Físico", "cat": "Básico", "prio": "No", "d1": "1d4", "d2": "2d4", "d3": "3d4", "dL": "3d4 + 2", "area": "No", "prec": 0, "efecto": "Añade +1d6 si el rival intenta huir o cambiar."}, {"id": 120, "ataque": "Picadura", "tipo": "Bicho", "clase": "Físico", "cat": "Básico", "prio": "No", "d1": "1d4", "d2": "2d4", "d3": "3d4", "dL": "3d4 + 2", "area": "No", "prec": 0, "efecto": "Consume la baya equipada del objetivo."}, {"id": 121, "ataque": "Pico Taladro", "tipo": "Volador", "clase": "Físico", "cat": "Medio", "prio": "No", "d1": "1d8", "d2": "2d8", "d3": "3d8", "dL": "3d8 + 2", "area": "No", "prec": 0, "efecto": "Embestida giratoria muy precisa."}, {"id": 122, "ataque": "Picotazo Venenoso", "tipo": "Veneno", "clase": "Físico", "cat": "Básico", "prio": "No", "d1": "1d4", "d2": "2d4", "d3": "3d4", "dL": "3d4 + 2", "area": "No", "prec": 0, "efecto": "Con 85+ en tirada envenena al objetivo."}, {"id": 123, "ataque": "Pin Misil", "tipo": "Bicho", "clase": "Físico", "cat": "Básico", "prio": "No", "d1": "1d4", "d2": "2d4", "d3": "3d4", "dL": "3d4 + 2", "area": "No", "prec": 0, "efecto": "Dispara púas múltiples de tipo Bicho."}, {"id": 124, "ataque": "Pistola Agua", "tipo": "Agua", "clase": "Especial", "cat": "Básico", "prio": "No", "d1": "1d4", "d2": "2d4", "d3": "3d4", "dL": "3d4 + 2", "area": "No", "prec": 0, "efecto": "Chorro de agua rápido y fiable."}, {"id": 125, "ataque": "Placaje", "tipo": "Normal", "clase": "Físico", "cat": "Básico", "prio": "No", "d1": "1d4", "d2": "2d4", "d3": "3d4", "dL": "3d4 + 2", "area": "No", "prec": 0, "efecto": "Ataque físico básico sin efecto adicional."}, {"id": 126, "ataque": "Placaje Eléctrico", "tipo": "Eléctrico", "clase": "Físico", "cat": "Potente", "prio": "No", "d1": "Bloqueado", "d2": "2d10", "d3": "2d12", "dL": "3d10", "area": "No", "prec": 0, "efecto": "Carga eléctrica brutal; 1d4 de retroceso."}, {"id": 127, "ataque": "Planta Feroz", "tipo": "Planta", "clase": "Especial", "cat": "Potente", "prio": "No", "d1": "Bloqueado", "d2": "2d10", "d3": "2d12", "dL": "3d10", "area": "No", "prec": -10, "efecto": "Raíces gigantes; el usuario pierde el siguiente turno."}, {"id": 128, "ataque": "Polvo Veneno", "tipo": "Veneno", "clase": "Efecto", "cat": "Estado", "prio": "No", "d1": "Sin daño", "d2": "Sin daño", "d3": "Sin daño", "dL": "Sin daño", "area": "No", "prec": -15, "efecto": "Envenena al objetivo si acierta la tirada."}, {"id": 129, "ataque": "Premonición", "tipo": "Psíquico", "clase": "Especial", "cat": "Medio", "prio": "No", "d1": "1d8", "d2": "2d8", "d3": "3d8", "dL": "3d8 + 2", "area": "No", "prec": 0, "efecto": "Impacta al final del siguiente turno ignorando cobertura."}, {"id": 130, "ataque": "Provocación", "tipo": "Siniestro", "clase": "Efecto", "cat": "Estado", "prio": "No", "d1": "Sin daño", "d2": "Sin daño", "d3": "Sin daño", "dL": "Sin daño", "area": "No", "prec": "AUTO", "efecto": "Obliga al rival a atacar al usuario el próximo turno."}, {"id": 131, "ataque": "Psicocarga", "tipo": "Psíquico", "clase": "Especial", "cat": "Medio", "prio": "No", "d1": "1d8", "d2": "2d8", "d3": "3d8", "dL": "3d8 + 2", "area": "No", "prec": 0, "efecto": "Ataque especial que golpea contra Defensa Física."}, {"id": 132, "ataque": "Psicorrayo", "tipo": "Psíquico", "clase": "Especial", "cat": "Estándar de Tipo", "prio": "No", "d1": "1d6", "d2": "2d6", "d3": "3d6", "dL": "3d6 + 2", "area": "No", "prec": 0, "efecto": "Con 90+ en tirada puede confundir al rival."}, {"id": 133, "ataque": "Psíquico", "tipo": "Psíquico", "clase": "Especial", "cat": "Medio", "prio": "No", "d1": "1d8", "d2": "2d8", "d3": "3d8", "dL": "3d8 + 2", "area": "No", "prec": 0, "efecto": "Puede reducir la Def. Especial del rival."}, {"id": 134, "ataque": "Pulso Agua", "tipo": "Agua", "clase": "Especial", "cat": "Estándar de Tipo", "prio": "No", "d1": "1d6", "d2": "2d6", "d3": "3d6", "dL": "3d6 + 2", "area": "No", "prec": 0, "efecto": "Onda acuática; puede confundir al rival."}, {"id": 135, "ataque": "Pulso Certero", "tipo": "Lucha", "clase": "Especial", "cat": "Potente", "prio": "No", "d1": "Bloqueado", "d2": "2d10", "d3": "2d12", "dL": "3d10", "area": "No", "prec": -15, "efecto": "Esfera de aura luchadora de enorme potencia."}, {"id": 136, "ataque": "Pulso Dragón", "tipo": "Dragón", "clase": "Especial", "cat": "Medio", "prio": "No", "d1": "1d8", "d2": "2d8", "d3": "3d8", "dL": "3d8 + 2", "area": "No", "prec": 0, "efecto": "Onda de choque dracónica limpia."}, {"id": 137, "ataque": "Pulso Umbrío", "tipo": "Siniestro", "clase": "Especial", "cat": "Medio", "prio": "No", "d1": "1d8", "d2": "2d8", "d3": "3d8", "dL": "3d8 + 2", "area": "No", "prec": 0, "efecto": "Aura oscura; puede hacer retroceder."}, {"id": 138, "ataque": "Puño Dinámico", "tipo": "Lucha", "clase": "Físico", "cat": "Potente", "prio": "No", "d1": "Bloqueado", "d2": "2d10", "d3": "2d12", "dL": "3d10", "area": "No", "prec": -20, "efecto": "Golpe devastador; confunde siempre si acierta."}, {"id": 139, "ataque": "Puño Fuego", "tipo": "Fuego", "clase": "Físico", "cat": "Estándar de Tipo", "prio": "No", "d1": "1d6", "d2": "2d6", "d3": "3d6", "dL": "3d6 + 2", "area": "No", "prec": 0, "efecto": "Con 90+ en tirada quema al objetivo."}, {"id": 140, "ataque": "Puño Sombra", "tipo": "Fantasma", "clase": "Físico", "cat": "Estándar de Tipo", "prio": "No", "d1": "1d6", "d2": "2d6", "d3": "3d6", "dL": "3d6 + 2", "area": "No", "prec": "AUTO", "efecto": "No falla (ignora evasión, salvo pifia 01-04)."}, {"id": 141, "ataque": "Puño Veneno", "tipo": "Veneno", "clase": "Físico", "cat": "Medio", "prio": "No", "d1": "1d8", "d2": "2d8", "d3": "3d8", "dL": "3d8 + 2", "area": "No", "prec": 0, "efecto": "Con 85+ en tirada envenena al rival."}, {"id": 142, "ataque": "Pájaro Osado", "tipo": "Volador", "clase": "Físico", "cat": "Potente", "prio": "No", "d1": "Bloqueado", "d2": "2d10", "d3": "2d12", "dL": "3d10", "area": "No", "prec": 0, "efecto": "Picado extremo; el usuario sufre 1d4 de retroceso."}, {"id": 143, "ataque": "Rapapolvo", "tipo": "Normal", "clase": "Físico", "cat": "Estándar de Tipo", "prio": "No", "d1": "1d6", "d2": "2d6", "d3": "3d6", "dL": "3d6 + 2", "area": "No", "prec": 0, "efecto": "Golpe rápido que puede hacer retroceder."}, {"id": 144, "ataque": "Rayo", "tipo": "Eléctrico", "clase": "Especial", "cat": "Medio", "prio": "No", "d1": "1d8", "d2": "2d8", "d3": "3d8", "dL": "3d8 + 2", "area": "No", "prec": 0, "efecto": "Con 90+ en tirada paraliza al objetivo."}, {"id": 145, "ataque": "Rayo Aurora", "tipo": "Hielo", "clase": "Especial", "cat": "Estándar de Tipo", "prio": "No", "d1": "1d6", "d2": "2d6", "d3": "3d6", "dL": "3d6 + 2", "area": "No", "prec": 0, "efecto": "Haz multicolor; puede bajar Ataque Físico."}, {"id": 146, "ataque": "Rayo Burbuja", "tipo": "Agua", "clase": "Especial", "cat": "Estándar de Tipo", "prio": "No", "d1": "1d6", "d2": "2d6", "d3": "3d6", "dL": "3d6 + 2", "area": "No", "prec": 0, "efecto": "Ráfaga de burbujas; puede bajar Velocidad."}, {"id": 147, "ataque": "Rayo Carga", "tipo": "Eléctrico", "clase": "Especial", "cat": "Básico", "prio": "No", "d1": "1d4", "d2": "2d4", "d3": "3d4", "dL": "3d4 + 2", "area": "No", "prec": -10, "efecto": "Sube Ataque Especial en +1 si impacta."}, {"id": 148, "ataque": "Rayo Confuso", "tipo": "Fantasma", "clase": "Efecto", "cat": "Estado", "prio": "No", "d1": "Sin daño", "d2": "Sin daño", "d3": "Sin daño", "dL": "Sin daño", "area": "No", "prec": "AUTO", "efecto": "Confunde al objetivo con luz espectral."}, {"id": 149, "ataque": "Rayo Hielo", "tipo": "Hielo", "clase": "Especial", "cat": "Medio", "prio": "No", "d1": "1d8", "d2": "2d8", "d3": "3d8", "dL": "3d8 + 2", "area": "No", "prec": 0, "efecto": "Con 90+ en tirada congela al objetivo."}, {"id": 150, "ataque": "Rayo Solar", "tipo": "Planta", "clase": "Especial", "cat": "Potente", "prio": "No", "d1": "Bloqueado", "d2": "2d10", "d3": "2d12", "dL": "3d10", "area": "No", "prec": 0, "efecto": "Carga luz 1 turno y dispara en el siguiente."}, {"id": 151, "ataque": "Rebote", "tipo": "Volador", "clase": "Físico", "cat": "Medio", "prio": "No", "d1": "1d8", "d2": "2d8", "d3": "3d8", "dL": "3d8 + 2", "area": "No", "prec": -10, "efecto": "Salta alto 1 turno y cae; puede paralizar."}, {"id": 152, "ataque": "Recuperación", "tipo": "Normal", "clase": "Efecto", "cat": "Estado", "prio": "No", "d1": "Sin daño", "d2": "Sin daño", "d3": "Sin daño", "dL": "Sin daño", "area": "No", "prec": "AUTO", "efecto": "Recupera la mitad de los PS máximos."}, {"id": 153, "ataque": "Refugio", "tipo": "Agua", "clase": "Efecto", "cat": "Estado", "prio": "No", "d1": "Sin daño", "d2": "Sin daño", "d3": "Sin daño", "dL": "Sin daño", "area": "No", "prec": "AUTO", "efecto": "Aumenta la Defensa Física en +5 temporalmente."}, {"id": 154, "ataque": "Rodillo Púas", "tipo": "Bicho", "clase": "Físico", "cat": "Estándar de Tipo", "prio": "No", "d1": "1d6", "d2": "2d6", "d3": "3d6", "dL": "3d6 + 2", "area": "No", "prec": 0, "efecto": "Arrolla al objetivo; puede hacer retroceder."}, {"id": 155, "ataque": "Ronquido", "tipo": "Normal", "clase": "Especial", "cat": "Básico", "prio": "No", "d1": "1d4", "d2": "2d4", "d3": "3d4", "dL": "3d4 + 2", "area": "No", "prec": 0, "efecto": "Solo usable dormido; puede hacer retroceder."}, {"id": 156, "ataque": "Salmuera", "tipo": "Agua", "clase": "Especial", "cat": "Estándar de Tipo", "prio": "No", "d1": "1d6", "d2": "2d6", "d3": "3d6", "dL": "3d6 + 2", "area": "No", "prec": 0, "efecto": "Añade +1d6 si el rival tiene menos de la mitad de PS."}, {"id": 157, "ataque": "Salpicadura", "tipo": "Normal", "clase": "Efecto", "cat": "Estado", "prio": "No", "d1": "Sin daño", "d2": "Sin daño", "d3": "Sin daño", "dL": "Sin daño", "area": "No", "prec": "AUTO", "efecto": "No hace absolutamente nada... pero con estilo."}, {"id": 158, "ataque": "Somnífero", "tipo": "Planta", "clase": "Efecto", "cat": "Estado", "prio": "No", "d1": "Sin daño", "d2": "Sin daño", "d3": "Sin daño", "dL": "Sin daño", "area": "No", "prec": -15, "efecto": "Esporas que duermen al objetivo si aciertan."}, {"id": 159, "ataque": "Supersónico", "tipo": "Normal", "clase": "Efecto", "cat": "Estado", "prio": "No", "d1": "Sin daño", "d2": "Sin daño", "d3": "Sin daño", "dL": "Sin daño", "area": "No", "prec": -15, "efecto": "Ondas sónicas que confunden al objetivo."}, {"id": 160, "ataque": "Surf", "tipo": "Agua", "clase": "Especial", "cat": "Medio", "prio": "No", "d1": "1d8", "d2": "2d8", "d3": "3d8", "dL": "3d8 + 2", "area": "Si", "prec": 0, "efecto": "Ola gigante que golpea en área en combate doble."}, {"id": 161, "ataque": "Síntesis", "tipo": "Planta", "clase": "Efecto", "cat": "Estado", "prio": "No", "d1": "Sin daño", "d2": "Sin daño", "d3": "Sin daño", "dL": "Sin daño", "area": "No", "prec": "AUTO", "efecto": "Recupera la mitad de los PS máximos con luz solar."}, {"id": 162, "ataque": "Tajo Cruzado", "tipo": "Lucha", "clase": "Físico", "cat": "Medio", "prio": "No", "d1": "1d8", "d2": "2d8", "d3": "3d8", "dL": "3d8 + 2", "area": "No", "prec": -10, "efecto": "Mayor probabilidad de golpe crítico (91-100)."}, {"id": 163, "ataque": "Tajo Umbrío", "tipo": "Siniestro", "clase": "Físico", "cat": "Estándar de Tipo", "prio": "No", "d1": "1d6", "d2": "2d6", "d3": "3d6", "dL": "3d6 + 2", "area": "No", "prec": 0, "efecto": "Mayor probabilidad de golpe crítico (91-100)."}, {"id": 164, "ataque": "Taladradora", "tipo": "Tierra", "clase": "Físico", "cat": "Medio", "prio": "No", "d1": "1d8", "d2": "2d8", "d3": "3d8", "dL": "3d8 + 2", "area": "No", "prec": -10, "efecto": "Mayor probabilidad de crítico (91-100)."}, {"id": 165, "ataque": "Teletransporte", "tipo": "Psíquico", "clase": "Efecto", "cat": "Estado", "prio": "Si", "d1": "Sin daño", "d2": "Sin daño", "d3": "Sin daño", "dL": "Sin daño", "area": "No", "prec": "AUTO", "efecto": "Huye al instante de combates salvajes."}, {"id": 166, "ataque": "Terremoto", "tipo": "Tierra", "clase": "Físico", "cat": "Potente", "prio": "No", "d1": "Bloqueado", "d2": "2d10", "d3": "2d12", "dL": "3d10", "area": "Si", "prec": 0, "efecto": "Sacudida sísmica devastadora en área."}, {"id": 167, "ataque": "Tijera X", "tipo": "Bicho", "clase": "Físico", "cat": "Medio", "prio": "No", "d1": "1d8", "d2": "2d8", "d3": "3d8", "dL": "3d8 + 2", "area": "No", "prec": 0, "efecto": "Corte cruzado limpio de tipo Bicho."}, {"id": 168, "ataque": "Tinieblas", "tipo": "Fantasma", "clase": "Especial", "cat": "Estándar de Tipo", "prio": "No", "d1": "1d6", "d2": "2d6", "d3": "3d6", "dL": "3d6 + 2", "area": "No", "prec": 0, "efecto": "Espejismo oscuro de daño directo."}, {"id": 169, "ataque": "Tornado", "tipo": "Volador", "clase": "Especial", "cat": "Básico", "prio": "No", "d1": "1d4", "d2": "2d4", "d3": "3d4", "dL": "3d4 + 2", "area": "No", "prec": 0, "efecto": "Torbellino de viento rápido contra el rival."}, {"id": 170, "ataque": "Transformación", "tipo": "Normal", "clase": "Efecto", "cat": "Estado", "prio": "No", "d1": "Sin daño", "d2": "Sin daño", "d3": "Sin daño", "dL": "Sin daño", "area": "No", "prec": "AUTO", "efecto": "Copia la especie, tipos, stats y ataques del rival."}, {"id": 171, "ataque": "Triataque", "tipo": "Normal", "clase": "Especial", "cat": "Medio", "prio": "No", "d1": "1d8", "d2": "2d8", "d3": "3d8", "dL": "3d8 + 2", "area": "No", "prec": 0, "efecto": "Rayo elemental; puede quemar, paralizar o congelar."}, {"id": 172, "ataque": "Triturar", "tipo": "Siniestro", "clase": "Físico", "cat": "Medio", "prio": "No", "d1": "1d8", "d2": "2d8", "d3": "3d8", "dL": "3d8 + 2", "area": "No", "prec": 0, "efecto": "Mordisco feroz; puede bajar Defensa Física."}, {"id": 173, "ataque": "Trueno", "tipo": "Eléctrico", "clase": "Especial", "cat": "Potente", "prio": "No", "d1": "Bloqueado", "d2": "2d10", "d3": "2d12", "dL": "3d10", "area": "No", "prec": -15, "efecto": "Relámpago colosal; puede paralizar."}, {"id": 174, "ataque": "Tumba Rocas", "tipo": "Roca", "clase": "Físico", "cat": "Estándar de Tipo", "prio": "No", "d1": "1d6", "d2": "2d6", "d3": "3d6", "dL": "3d6 + 2", "area": "No", "prec": -10, "efecto": "Sepulta parcialmente y baja Velocidad en -1."}, {"id": 175, "ataque": "Tóxico", "tipo": "Veneno", "clase": "Efecto", "cat": "Estado", "prio": "No", "d1": "Sin daño", "d2": "Sin daño", "d3": "Sin daño", "dL": "Sin daño", "area": "No", "prec": -10, "efecto": "Envenenamiento grave (daño creciente por turno)."}, {"id": 176, "ataque": "Velo Sagrado", "tipo": "Normal", "clase": "Efecto", "cat": "Estado", "prio": "No", "d1": "Sin daño", "d2": "Sin daño", "d3": "Sin daño", "dL": "Sin daño", "area": "Si", "prec": "AUTO", "efecto": "Protege al equipo de problemas de estado 3 turnos."}, {"id": 177, "ataque": "Velocidad Extrema", "tipo": "Normal", "clase": "Físico", "cat": "Medio", "prio": "Si", "d1": "1d8", "d2": "2d8", "d3": "3d8", "dL": "3d8 + 2", "area": "No", "prec": 0, "efecto": "Prioridad máxima: golpea antes que cualquier ataque normal."}, {"id": 178, "ataque": "Vendaval", "tipo": "Volador", "clase": "Especial", "cat": "Potente", "prio": "No", "d1": "Bloqueado", "d2": "2d10", "d3": "2d12", "dL": "3d10", "area": "No", "prec": -15, "efecto": "Huracán devastador; puede confundir al rival."}, {"id": 179, "ataque": "Vendetta", "tipo": "Siniestro", "clase": "Físico", "cat": "Estándar de Tipo", "prio": "No", "d1": "1d6", "d2": "2d6", "d3": "3d6", "dL": "3d6 + 2", "area": "No", "prec": 0, "efecto": "Añade +1d6 si el usuario recibió daño este turno."}, {"id": 180, "ataque": "Venganza", "tipo": "Normal", "clase": "Físico", "cat": "Estándar de Tipo", "prio": "No", "d1": "1d6", "d2": "2d6", "d3": "3d6", "dL": "3d6 + 2", "area": "No", "prec": 0, "efecto": "Devuelve el doble del daño recibido en el turno."}, {"id": 181, "ataque": "Ventisca", "tipo": "Hielo", "clase": "Especial", "cat": "Potente", "prio": "No", "d1": "Bloqueado", "d2": "2d10", "d3": "2d12", "dL": "3d10", "area": "Si", "prec": -15, "efecto": "Tormenta de nieve en área; puede congelar."}, {"id": 182, "ataque": "Viento Plata", "tipo": "Bicho", "clase": "Especial", "cat": "Estándar de Tipo", "prio": "No", "d1": "1d6", "d2": "2d6", "d3": "3d6", "dL": "3d6 + 2", "area": "No", "prec": 0, "efecto": "Con 95+ sube todas las estadísticas en +1."}, {"id": 183, "ataque": "Vuelo", "tipo": "Volador", "clase": "Físico", "cat": "Medio", "prio": "No", "d1": "1d8", "d2": "2d8", "d3": "3d8", "dL": "3d8 + 2", "area": "No", "prec": 0, "efecto": "Se eleva 1 turno y cae en picado al siguiente."}, {"id": 184, "ataque": "Zumbido", "tipo": "Bicho", "clase": "Especial", "cat": "Medio", "prio": "No", "d1": "1d8", "d2": "2d8", "d3": "3d8", "dL": "3d8 + 2", "area": "No", "prec": 0, "efecto": "Onda sonora intensa; puede bajar Def. Especial."}, {"id": 3, "ataque": "Ácido", "tipo": "Veneno", "clase": "Especial", "cat": "Básico", "prio": "No", "d1": "1d4", "d2": "2d4", "d3": "3d4", "dL": "3d4 + 2", "area": "No", "prec": 0, "efecto": "Puede reducir ligeramente la Def. Especial del rival."}];
+
+    function cleanCellUrl(val) {
+      const s = String(val ?? '').trim();
+      return (!s || s === '-') ? '' : s;
+    }
+
+    function normalizeZoneRow(r, idx) {
+      const id = String(r.id || r.ID_Lugar || ('ZONA_' + idx)).trim();
+      const padre = String(r.padre || r.Padre || id).trim();
+      const tipo = String(r.tipo || r.Tipo_Terreno || 'Pueblo').trim();
+      const nombre = String(r.nombre || r.Nombre || (padre !== id ? `${padre} · ${tipo}` : padre)).trim();
+      const connRaw = Array.isArray(r.conn) ? r.conn : String(r.Conexiones || r.conn || '').split(';').map(s => s.trim()).filter(Boolean);
+      const edRaw = Array.isArray(r.edificios) ? r.edificios : String(r.Edificios || r.edificios || '').split(';').map(s => s.trim()).filter(Boolean);
+      const hab = String(r.Habilidades_clave || r.habilidades || '').trim();
+      let tienda = String(r.tienda || r.Tienda || '').trim();
+      if (!tienda) {
+        if (id === 'LIGA_POKEMON' || edRaw.includes('TIENDA_4')) tienda = 'Nivel 3';
+        else if (edRaw.includes('TIENDA_3')) tienda = 'Nivel 3';
+        else if (edRaw.includes('TIENDA_2')) tienda = 'Nivel 2';
+        else if (edRaw.includes('TIENDA_1')) tienda = 'Nivel 1';
+      }
+      const cols = 6;
+      const autoX = 110 + (idx % cols) * 155;
+      const autoY = 85 + Math.floor(idx / cols) * 105;
+      return {
+        ...r,
+        id,
+        nombre,
+        padre,
+        tipo,
+        captureZoneId: String(r.ID_Zona_Captura || r.captureZoneId || id).trim(),
+        x: Number(r.x || autoX),
+        y: Number(r.y || autoY),
+        conn: connRaw,
+        tienda,
+        edificios: edRaw,
+        habilidades: hab,
+        objetoRuta: cleanCellUrl(r.Objeto_de_Ruta || r.objetoRuta),
+        imagen_url: cleanCellUrl(r.Imagen_URL || r.imagen_url)
+      };
+    }
+
+    function normalizeBuildingRow(r, idx) {
+      return {
+        ...r,
+        id: String(r.id || r.ID_Edificio || ('ED_' + idx)).trim(),
+        zona: String(r.zona || r.Zona || '').trim(),
+        npc: cleanCellUrl(r.npc || r.NPC) || '-',
+        secreto: cleanCellUrl(r.secreto || r['Objeto Secreto'] || r.Objeto_Secreto) || '-',
+        desc: String(r.desc || r['Descripción'] || r.Descripcion || '').trim(),
+        interior_url: cleanCellUrl(r.Interior_URL || r.interior_url)
+      };
+    }
+
+    function normalizeEffectiveness(val) {
+      const s = String(val ?? '').trim().toUpperCase();
+      if (s === '0' || s === 'NO GOLPEA' || s === 'INMUNE') return 'NO GOLPEA';
+      if (s === '1/2' || s === '0.5' || s === '½' || s === 'MITAD') return 'MITAD';
+      if (s === 'DADO' || s === '2' || s === '2X') return 'DADO';
+      return 'NEUTRO';
+    }
+
+
+    function parseShinyFlag(val) {
+      const s = String(val ?? '').trim().toLowerCase();
+      return s === 'si' || s === 'sí' || s === 'true' || s === '1' || s === 'shiny';
+    }
+
+    function findBasePokemon(speciesOrId) {
+      const q = String(speciesOrId ?? '').trim().toLowerCase();
+      return state.sheets.Catalogo_Pokemon.find(c =>
+        c.id.toLowerCase() === q || c.nombre.toLowerCase() === q
+      ) || state.sheets.Catalogo_Pokemon[0];
+    }
+
+    function resolveRosterMoves(basePkm, row) {
+      const idxs = [1, 2, 3, 4]
+        .map(n => Number(row['Idx_Ataque_' + n]))
+        .filter(n => Number.isInteger(n) && n >= 1 && n <= 8);
+      if (idxs.length && Array.isArray(basePkm.ataques)) {
+        return idxs.map(i => basePkm.ataques[i - 1]).filter(Boolean);
+      }
+      return (basePkm.ataques || []).slice(0, 4);
+    }
+
+    function normalizeRosterRow(row, kind) {
+      const base = findBasePokemon(row.Especie || row.Pokemon || row.pkmId);
+      const psMax = Number(row.PS_Max || base.ps || 15);
+      const psAct = (row.PS_Actual === '' || row.PS_Actual == null) ? psMax : Number(row.PS_Actual);
+      const out = {
+        ...row,
+        Especie: row.Especie || base.nombre,
+        Nivel: row.Nivel || base.nivel,
+        Shiny: parseShinyFlag(row.Shiny) ? 'Si' : 'No',
+        PS_Actual: psAct,
+        PS_Max: psMax,
+        Estado: String(row.Estado || '').trim(),
+        Objeto_Equipado: String(row.Objeto_Equipado || '-').trim() || '-',
+        Slot: String(row.Slot || 'EQUIPO_1').trim()
+      };
+      if (kind === 'npc') {
+        out.ID_NPC = String(row.ID_NPC || row.npcId || '').trim();
+      } else {
+        out.ID_Entrenador = String(row.ID_Entrenador || row.trainerId || '').trim();
+        out.Mote = String(row.Mote || base.nombre).trim();
+        out.Ruta_Padre = String(row.Ruta_Padre || row.rutaPadre || 'Kanto').trim();
+      }
+      return out;
+    }
+
+    function effectivenessMultiplier(eff) {
+      const norm = normalizeEffectiveness(eff);
+      if (norm === 'NO GOLPEA') return 0;
+      if (norm === 'MITAD') return 0.5;
+      if (norm === 'DADO') return 1.5;
+      return 1;
+    }
+
+    function buildDefaultTypeMatrix() {
+      const matrix = {};
+      TYPES.forEach(a => {
+        matrix[a] = {};
+        TYPES.forEach(d => { matrix[a][d] = 'NEUTRO'; });
+      });
+      const setEff = (a, defs, eff) => defs.forEach(d => { matrix[a][d] = normalizeEffectiveness(eff); });
+      setEff('Normal', ['Roca','Acero'], 'MITAD');
+      setEff('Normal', ['Fantasma'], 'NO GOLPEA');
+      setEff('Fuego', ['Planta','Hielo','Bicho','Acero'], 'DADO');
+      setEff('Fuego', ['Fuego','Agua','Roca','Dragón'], 'MITAD');
+      setEff('Agua', ['Fuego','Tierra','Roca'], 'DADO');
+      setEff('Agua', ['Agua','Planta','Dragón'], 'MITAD');
+      setEff('Planta', ['Agua','Tierra','Roca'], 'DADO');
+      setEff('Planta', ['Fuego','Planta','Veneno','Volador','Bicho','Dragón','Acero'], 'MITAD');
+      setEff('Eléctrico', ['Agua','Volador'], 'DADO');
+      setEff('Eléctrico', ['Planta','Eléctrico','Dragón'], 'MITAD');
+      setEff('Eléctrico', ['Tierra'], 'NO GOLPEA');
+      setEff('Hielo', ['Planta','Tierra','Volador','Dragón'], 'DADO');
+      setEff('Hielo', ['Fuego','Agua','Hielo','Acero'], 'MITAD');
+      setEff('Lucha', ['Normal','Hielo','Roca','Acero','Siniestro'], 'DADO');
+      setEff('Lucha', ['Veneno','Volador','Psíquico','Bicho'], 'MITAD');
+      setEff('Lucha', ['Fantasma'], 'NO GOLPEA');
+      setEff('Veneno', ['Planta'], 'DADO');
+      setEff('Veneno', ['Veneno','Tierra','Roca','Fantasma'], 'MITAD');
+      setEff('Veneno', ['Acero'], 'NO GOLPEA');
+      setEff('Tierra', ['Fuego','Eléctrico','Veneno','Roca','Acero'], 'DADO');
+      setEff('Tierra', ['Planta','Bicho'], 'MITAD');
+      setEff('Tierra', ['Volador'], 'NO GOLPEA');
+      setEff('Volador', ['Planta','Lucha','Bicho'], 'DADO');
+      setEff('Volador', ['Eléctrico','Roca','Acero'], 'MITAD');
+      setEff('Psíquico', ['Lucha','Veneno'], 'DADO');
+      setEff('Psíquico', ['Psíquico','Acero'], 'MITAD');
+      setEff('Psíquico', ['Siniestro'], 'NO GOLPEA');
+      setEff('Bicho', ['Planta','Psíquico','Siniestro'], 'DADO');
+      setEff('Bicho', ['Fuego','Lucha','Veneno','Volador','Fantasma','Acero'], 'MITAD');
+      setEff('Roca', ['Fuego','Hielo','Volador','Bicho'], 'DADO');
+      setEff('Roca', ['Lucha','Tierra','Acero'], 'MITAD');
+      setEff('Fantasma', ['Psíquico','Fantasma'], 'DADO');
+      setEff('Fantasma', ['Siniestro'], 'MITAD');
+      setEff('Fantasma', ['Normal'], 'NO GOLPEA');
+      setEff('Dragón', ['Dragón'], 'DADO');
+      setEff('Dragón', ['Acero'], 'MITAD');
+      setEff('Acero', ['Hielo','Roca'], 'DADO');
+      setEff('Acero', ['Fuego','Agua','Eléctrico','Acero'], 'MITAD');
+      setEff('Siniestro', ['Psíquico','Fantasma'], 'DADO');
+      setEff('Siniestro', ['Lucha','Siniestro','Acero'], 'MITAD');
+      return matrix;
+    }
+
+    const DEFAULT_ZONES = [
+      { id: 'PUEBLO_PURISIMA', nombre: 'Pueblo Purísima', padre: 'Pueblo Purísima', tipo: 'Pueblo', x: 140, y: 390, conn: ['RUTA_1_CESPED'], tienda: 'Nivel 1', edificios: ['ED_PURISIMA_1'] },
+      { id: 'RUTA_1_CESPED', nombre: 'Ruta 1 · Césped', padre: 'Ruta 1', tipo: 'Césped', x: 240, y: 330, conn: ['PUEBLO_PURISIMA','CIUDAD_PLATEADA'], tienda: '', edificios: [] },
+      { id: 'CIUDAD_PLATEADA', nombre: 'Ciudad Plateada', padre: 'Ciudad Plateada', tipo: 'Pueblo', x: 350, y: 260, conn: ['RUTA_1_CESPED','RUTA_2_CUEVA'], tienda: 'Nivel 1', edificios: ['ED_PLATEADA_GYM'] },
+      { id: 'RUTA_2_CUEVA', nombre: 'Ruta 2 · Cueva', padre: 'Ruta 2', tipo: 'Cueva', x: 490, y: 210, conn: ['CIUDAD_PLATEADA','CIUDAD_CELESTE'], tienda: '', edificios: [] },
+      { id: 'CIUDAD_CELESTE', nombre: 'Ciudad Celeste', padre: 'Ciudad Celeste', tipo: 'Pueblo', x: 660, y: 170, conn: ['RUTA_2_CUEVA','RUTA_3_RIO','LIGA_POKEMON'], tienda: 'Nivel 2', edificios: ['ED_CELESTE_BICI'] },
+      { id: 'RUTA_3_RIO', nombre: 'Ruta 3 · Río', padre: 'Ruta 3', tipo: 'Río', x: 760, y: 310, conn: ['CIUDAD_CELESTE','PUEBLO_PALETA'], tienda: '', edificios: [] },
+      { id: 'PUEBLO_PALETA', nombre: 'Pueblo Paleta', padre: 'Pueblo Paleta', tipo: 'Pueblo', x: 620, y: 410, conn: ['RUTA_3_RIO','LIGA_POKEMON'], tienda: 'Nivel 2', edificios: [] },
+      { id: 'LIGA_POKEMON', nombre: 'Liga Pokémon', padre: 'Liga Pokémon', tipo: 'Especial', x: 860, y: 120, conn: ['CIUDAD_CELESTE','PUEBLO_PALETA'], tienda: 'Nivel 3', edificios: [] }
+    ];
+
+    const DEFAULT_ITEMS = [
+      { id: 'OBJ_01', nombre: 'Poción', tipo: 'Curación', tienda: 'Nivel 1', precio: 300, efecto: 'Restaura 15 PS.' },
+      { id: 'OBJ_02', nombre: 'Poké Ball', tipo: 'Captura', tienda: 'Nivel 1', precio: 200, efecto: 'Intento estándar de captura.' },
+      { id: 'OBJ_03', nombre: 'Superpoción', tipo: 'Curación', tienda: 'Nivel 2', precio: 700, efecto: 'Restaura 30 PS.' },
+      { id: 'OBJ_04', nombre: 'Bicicleta Kanto', tipo: 'Clave', tienda: 'Nivel 2', precio: 1500, efecto: 'Desplazamiento rápido por rutas.' },
+      { id: 'OBJ_05', nombre: 'Hiperpoción', tipo: 'Curación', tienda: 'Nivel 3', precio: 1200, efecto: 'Restaura todos los PS.' },
+      { id: 'OBJ_06', nombre: 'Ultra Ball', tipo: 'Captura', tienda: 'Nivel 3', precio: 1200, efecto: 'Alta tasa de captura.' }
+    ];
+
+    let state = {
+      activeTrainerId: 'ENT_001',
+      selectedZoneId: 'CIUDAD_PLATEADA',
+      encounters: [],
+      sheets: {
+        Catalogo_Pokemon: EMBEDDED_POKEMON.slice(),
+        Catalogo_Ataques: EMBEDDED_ATTACKS.slice(),
+        Tabla_Tipos: buildDefaultTypeMatrix(),
+        Captura: [
+          { ID_Zona: 'RUTA_1_CESPED', Pokemon: 'Pidgey', Probabilidad: 45 },
+          { ID_Zona: 'RUTA_1_CESPED', Pokemon: 'Rattata', Probabilidad: 45 },
+          { ID_Zona: 'RUTA_1_CESPED', Pokemon: 'Bulbasaur', Probabilidad: 10 },
+          { ID_Zona: 'RUTA_2_CUEVA', Pokemon: 'Geodude', Probabilidad: 50 },
+          { ID_Zona: 'RUTA_2_CUEVA', Pokemon: 'Zubat', Probabilidad: 0 },
+          { ID_Zona: 'RUTA_2_CUEVA', Pokemon: 'Onix', Probabilidad: 30 },
+          { ID_Zona: 'RUTA_2_CUEVA', Pokemon: 'Larvitar', Probabilidad: 20 },
+          { ID_Zona: 'RUTA_3_RIO', Pokemon: 'Poliwag', Probabilidad: 40 },
+          { ID_Zona: 'RUTA_3_RIO', Pokemon: 'Magikarp', Probabilidad: 40 },
+          { ID_Zona: 'RUTA_3_RIO', Pokemon: 'Psyduck', Probabilidad: 20 }
+        ],
+        Catalogo_Objetos: DEFAULT_ITEMS.slice(),
+        Entrenadores: [
+          { id: 'ENT_001', nombre: 'Entrenador 001', modo: 'Individual', reglas: 'Nuzlocke', coins: 2500, skills: { Instinto: 3, Rastreo: 3, Carisma: 2, Vínculo: 2 }, searchedTowns: {} },
+          { id: 'ENT_002', nombre: 'Entrenador 002', modo: 'Equipo', reglas: 'Normal', coins: 3200, skills: { Instinto: 2, Rastreo: 2, Carisma: 4, Vínculo: 2 }, searchedTowns: {} }
+        ],
+        Pokemon_Entrenadores: [{"ID_Entrenador": "ENT_001", "Mote": "Arek", "Especie": "Nidoking", "Nivel": 3, "Shiny": "Si", "PS_Actual": "", "PS_Max": 40, "Estado": "", "Objeto_Equipado": "", "Slot": "EQUIPO_1", "Idx_Ataque_1": 1, "Idx_Ataque_2": 3, "Idx_Ataque_3": 4, "Idx_Ataque_4": 5, "Ruta_Padre": "Pueblo Purísima"}, {"ID_Entrenador": "ENT_001", "Mote": "Dayra", "Especie": "Nidoqueen", "Nivel": 3, "Shiny": "No", "PS_Actual": "", "PS_Max": 40, "Estado": "", "Objeto_Equipado": "", "Slot": "EQUIPO_2", "Idx_Ataque_1": 1, "Idx_Ataque_2": 2, "Idx_Ataque_3": 3, "Idx_Ataque_4": 4, "Ruta_Padre": "Ruta 1"}, {"ID_Entrenador": "ENT_001", "Mote": "Martin", "Especie": "Raticate", "Nivel": 2, "Shiny": "No", "PS_Actual": "", "PS_Max": 25, "Estado": "", "Objeto_Equipado": "", "Slot": "PC_1", "Idx_Ataque_1": 2, "Idx_Ataque_2": 4, "Idx_Ataque_3": 6, "Idx_Ataque_4": 8, "Ruta_Padre": "Ruta 2"}],
+        Inventario_Entrenadores: [
+          { trainerId: 'ENT_001', itemId: 'OBJ_01', qty: 3 },
+          { trainerId: 'ENT_001', itemId: 'OBJ_02', qty: 5 }
+        ],
+        Mapa_Zonas: DEFAULT_ZONES.slice(),
+        Edificios: [
+          { id: 'ED_PLATEADA_GYM', zona: 'CIUDAD_PLATEADA', npc: 'BROCK', secreto: 'Éter', desc: 'Gimnasio Roca de Ciudad Plateada.' },
+          { id: 'ED_CELESTE_BICI', zona: 'CIUDAD_CELESTE', npc: 'MISTY', secreto: 'Caramelo Raro', desc: 'Tienda de Bicis y Gimnasio Agua.' }
+        ],
+        NPC: [{"id": "TEAM_ROCKET_1", "nombre": "Recluta Rocket 1", "rol": "Team Rocket", "recompensa": 400}, {"id": "TEAM_ROCKET_2", "nombre": "Recluta Rocket 2", "rol": "Team Rocket", "recompensa": 500}, {"id": "BROCK", "nombre": "Brock", "rol": "Líder Gimnasio", "recompensa": 1200}, {"id": "MISTY", "nombre": "Misty", "rol": "Líder Gimnasio", "recompensa": 1500}, {"id": "ASH", "nombre": "Ash", "rol": "Entrenador Rival", "recompensa": 1800}, {"id": "GIOVANNI", "nombre": "Giovanni", "rol": "Jefe Team Rocket", "recompensa": 3000}, {"id": "GARY_OAK", "nombre": "Gary Oak", "rol": "Rival", "recompensa": 2500}, {"id": "PROF_OAK", "nombre": "Prof. Oak", "rol": "Maestro Pokémon", "recompensa": 2800}, {"id": "BRUNO", "nombre": "Bruno", "rol": "Alto Mando", "recompensa": 3500}, {"id": "AGATHA", "nombre": "Agatha", "rol": "Alto Mando", "recompensa": 3500}, {"id": "LANCE", "nombre": "Lance", "rol": "Alto Mando", "recompensa": 4000}, {"id": "M.R.", "nombre": "M.R.", "rol": "Campeón Secreto", "recompensa": 5000}],
+        Pokemon_NPC: [{"ID_NPC": "TEAM_ROCKET_1", "Especie": "Rattata", "Nivel": 1, "Shiny": "No", "PS_Actual": "", "PS_Max": 15, "Estado": "", "Objeto_Equipado": "-", "Slot": "EQUIPO_1", "Idx_Ataque_1": 5, "Idx_Ataque_2": 3, "Idx_Ataque_3": 2, "Idx_Ataque_4": 7}, {"ID_NPC": "TEAM_ROCKET_1", "Especie": "Meowth", "Nivel": 2, "Shiny": "No", "PS_Actual": "", "PS_Max": 25, "Estado": "", "Objeto_Equipado": "-", "Slot": "EQUIPO_2", "Idx_Ataque_1": 1, "Idx_Ataque_2": 2, "Idx_Ataque_3": 3, "Idx_Ataque_4": 4}, {"ID_NPC": "TEAM_ROCKET_2", "Especie": "Raticate", "Nivel": 2, "Shiny": "No", "PS_Actual": "", "PS_Max": 25, "Estado": "", "Objeto_Equipado": "-", "Slot": "EQUIPO_1", "Idx_Ataque_1": 1, "Idx_Ataque_2": 2, "Idx_Ataque_3": 3, "Idx_Ataque_4": 4}, {"ID_NPC": "TEAM_ROCKET_2", "Especie": "Meowth", "Nivel": 2, "Shiny": "No", "PS_Actual": "", "PS_Max": 25, "Estado": "", "Objeto_Equipado": "-", "Slot": "EQUIPO_2", "Idx_Ataque_1": 1, "Idx_Ataque_2": 2, "Idx_Ataque_3": 3, "Idx_Ataque_4": 4}, {"ID_NPC": "BROCK", "Especie": "Geodude", "Nivel": 1, "Shiny": "Si", "PS_Actual": "", "PS_Max": 15, "Estado": "", "Objeto_Equipado": "-", "Slot": "EQUIPO_1", "Idx_Ataque_1": 2, "Idx_Ataque_2": 1, "Idx_Ataque_3": 3, "Idx_Ataque_4": 4}, {"ID_NPC": "BROCK", "Especie": "Onix", "Nivel": 2, "Shiny": "No", "PS_Actual": "", "PS_Max": 25, "Estado": "", "Objeto_Equipado": "-", "Slot": "EQUIPO_2", "Idx_Ataque_1": 1, "Idx_Ataque_2": 2, "Idx_Ataque_3": 3, "Idx_Ataque_4": 5}, {"ID_NPC": "MISTY", "Especie": "Staryu", "Nivel": 1, "Shiny": "Si", "PS_Actual": "", "PS_Max": 15, "Estado": "", "Objeto_Equipado": "-", "Slot": "EQUIPO_1", "Idx_Ataque_1": 2, "Idx_Ataque_2": 3, "Idx_Ataque_3": 4, "Idx_Ataque_4": 5}, {"ID_NPC": "MISTY", "Especie": "Psyduck", "Nivel": 1, "Shiny": "No", "PS_Actual": "", "PS_Max": 15, "Estado": "", "Objeto_Equipado": "-", "Slot": "EQUIPO_2", "Idx_Ataque_1": 3, "Idx_Ataque_2": 2, "Idx_Ataque_3": 4, "Idx_Ataque_4": 5}, {"ID_NPC": "MISTY", "Especie": "Starmie", "Nivel": 2, "Shiny": "No", "PS_Actual": "", "PS_Max": 25, "Estado": "", "Objeto_Equipado": "-", "Slot": "EQUIPO_3", "Idx_Ataque_1": 1, "Idx_Ataque_2": 2, "Idx_Ataque_3": 3, "Idx_Ataque_4": 4}, {"ID_NPC": "ASH", "Especie": "Pikachu", "Nivel": 2, "Shiny": "No", "PS_Actual": "", "PS_Max": 25, "Estado": "", "Objeto_Equipado": "-", "Slot": "EQUIPO_1", "Idx_Ataque_1": 6, "Idx_Ataque_2": 2, "Idx_Ataque_3": 3, "Idx_Ataque_4": 7}, {"ID_NPC": "ASH", "Especie": "Ivysaur", "Nivel": 2, "Shiny": "Si", "PS_Actual": "", "PS_Max": 25, "Estado": "", "Objeto_Equipado": "-", "Slot": "EQUIPO_2", "Idx_Ataque_1": 1, "Idx_Ataque_2": 2, "Idx_Ataque_3": 3, "Idx_Ataque_4": 8}, {"ID_NPC": "ASH", "Especie": "Wartortle", "Nivel": 2, "Shiny": "No", "PS_Actual": "", "PS_Max": 25, "Estado": "", "Objeto_Equipado": "-", "Slot": "EQUIPO_3", "Idx_Ataque_1": 6, "Idx_Ataque_2": 5, "Idx_Ataque_3": 3, "Idx_Ataque_4": 7}, {"ID_NPC": "ASH", "Especie": "Charizard", "Nivel": 3, "Shiny": "No", "PS_Actual": "", "PS_Max": 40, "Estado": "", "Objeto_Equipado": "-", "Slot": "EQUIPO_4", "Idx_Ataque_1": 1, "Idx_Ataque_2": 3, "Idx_Ataque_3": 4, "Idx_Ataque_4": 5}, {"ID_NPC": "GIOVANNI", "Especie": "Persian", "Nivel": 3, "Shiny": "No", "PS_Actual": "", "PS_Max": 40, "Estado": "", "Objeto_Equipado": "-", "Slot": "EQUIPO_1", "Idx_Ataque_1": 1, "Idx_Ataque_2": 2, "Idx_Ataque_3": 5, "Idx_Ataque_4": 4}, {"ID_NPC": "GIOVANNI", "Especie": "Nidoking", "Nivel": 3, "Shiny": "Si", "PS_Actual": "", "PS_Max": 40, "Estado": "", "Objeto_Equipado": "-", "Slot": "EQUIPO_2", "Idx_Ataque_1": 3, "Idx_Ataque_2": 2, "Idx_Ataque_3": 6, "Idx_Ataque_4": 5}, {"ID_NPC": "GIOVANNI", "Especie": "Rhydon", "Nivel": 3, "Shiny": "No", "PS_Actual": "", "PS_Max": 40, "Estado": "", "Objeto_Equipado": "-", "Slot": "EQUIPO_3", "Idx_Ataque_1": 1, "Idx_Ataque_2": 2, "Idx_Ataque_3": 3, "Idx_Ataque_4": 4}, {"ID_NPC": "GARY_OAK", "Especie": "Arcanine", "Nivel": 3, "Shiny": "No", "PS_Actual": "", "PS_Max": 40, "Estado": "", "Objeto_Equipado": "-", "Slot": "EQUIPO_1", "Idx_Ataque_1": 1, "Idx_Ataque_2": 2, "Idx_Ataque_3": 3, "Idx_Ataque_4": 6}, {"ID_NPC": "GARY_OAK", "Especie": "Nidoking", "Nivel": 3, "Shiny": "No", "PS_Actual": "", "PS_Max": 40, "Estado": "", "Objeto_Equipado": "-", "Slot": "EQUIPO_2", "Idx_Ataque_1": 3, "Idx_Ataque_2": 2, "Idx_Ataque_3": 4, "Idx_Ataque_4": 5}, {"ID_NPC": "GARY_OAK", "Especie": "Golem", "Nivel": 3, "Shiny": "Si", "PS_Actual": "", "PS_Max": 40, "Estado": "", "Objeto_Equipado": "-", "Slot": "EQUIPO_3", "Idx_Ataque_1": 1, "Idx_Ataque_2": 2, "Idx_Ataque_3": 3, "Idx_Ataque_4": 4}, {"ID_NPC": "PROF_OAK", "Especie": "Gyarados", "Nivel": 3, "Shiny": "No", "PS_Actual": "", "PS_Max": 40, "Estado": "", "Objeto_Equipado": "-", "Slot": "EQUIPO_1", "Idx_Ataque_1": 1, "Idx_Ataque_2": 5, "Idx_Ataque_3": 6, "Idx_Ataque_4": 4}, {"ID_NPC": "PROF_OAK", "Especie": "Tauros", "Nivel": 2, "Shiny": "Si", "PS_Actual": "", "PS_Max": 25, "Estado": "", "Objeto_Equipado": "-", "Slot": "EQUIPO_2", "Idx_Ataque_1": 3, "Idx_Ataque_2": 4, "Idx_Ataque_3": 6, "Idx_Ataque_4": 5}, {"ID_NPC": "PROF_OAK", "Especie": "Pidgeot", "Nivel": 3, "Shiny": "No", "PS_Actual": "", "PS_Max": 40, "Estado": "", "Objeto_Equipado": "-", "Slot": "EQUIPO_3", "Idx_Ataque_1": 1, "Idx_Ataque_2": 2, "Idx_Ataque_3": 3, "Idx_Ataque_4": 5}, {"ID_NPC": "BRUNO", "Especie": "Onix", "Nivel": 2, "Shiny": "No", "PS_Actual": "", "PS_Max": 25, "Estado": "", "Objeto_Equipado": "-", "Slot": "EQUIPO_1", "Idx_Ataque_1": 2, "Idx_Ataque_2": 3, "Idx_Ataque_3": 8, "Idx_Ataque_4": 5}, {"ID_NPC": "BRUNO", "Especie": "Poliwrath", "Nivel": 3, "Shiny": "No", "PS_Actual": "", "PS_Max": 40, "Estado": "", "Objeto_Equipado": "-", "Slot": "EQUIPO_2", "Idx_Ataque_1": 1, "Idx_Ataque_2": 2, "Idx_Ataque_3": 7, "Idx_Ataque_4": 6}, {"ID_NPC": "BRUNO", "Especie": "Machamp", "Nivel": 3, "Shiny": "Si", "PS_Actual": "", "PS_Max": 40, "Estado": "", "Objeto_Equipado": "-", "Slot": "EQUIPO_3", "Idx_Ataque_1": 1, "Idx_Ataque_2": 2, "Idx_Ataque_3": 4, "Idx_Ataque_4": 3}, {"ID_NPC": "BRUNO", "Especie": "Golem", "Nivel": 3, "Shiny": "No", "PS_Actual": "", "PS_Max": 40, "Estado": "", "Objeto_Equipado": "-", "Slot": "EQUIPO_4", "Idx_Ataque_1": 1, "Idx_Ataque_2": 2, "Idx_Ataque_3": 8, "Idx_Ataque_4": 4}, {"ID_NPC": "AGATHA", "Especie": "Gengar", "Nivel": 3, "Shiny": "No", "PS_Actual": "", "PS_Max": 40, "Estado": "", "Objeto_Equipado": "-", "Slot": "EQUIPO_1", "Idx_Ataque_1": 1, "Idx_Ataque_2": 2, "Idx_Ataque_3": 5, "Idx_Ataque_4": 3}, {"ID_NPC": "AGATHA", "Especie": "Nidoqueen", "Nivel": 3, "Shiny": "No", "PS_Actual": "", "PS_Max": 40, "Estado": "", "Objeto_Equipado": "-", "Slot": "EQUIPO_2", "Idx_Ataque_1": 3, "Idx_Ataque_2": 8, "Idx_Ataque_3": 4, "Idx_Ataque_4": 6}, {"ID_NPC": "AGATHA", "Especie": "Tentacruel", "Nivel": 3, "Shiny": "No", "PS_Actual": "", "PS_Max": 40, "Estado": "", "Objeto_Equipado": "-", "Slot": "EQUIPO_3", "Idx_Ataque_1": 1, "Idx_Ataque_2": 2, "Idx_Ataque_3": 4, "Idx_Ataque_4": 3}, {"ID_NPC": "AGATHA", "Especie": "Vileplume", "Nivel": 3, "Shiny": "Si", "PS_Actual": "", "PS_Max": 40, "Estado": "", "Objeto_Equipado": "-", "Slot": "EQUIPO_4", "Idx_Ataque_1": 8, "Idx_Ataque_2": 1, "Idx_Ataque_3": 3, "Idx_Ataque_4": 5}, {"ID_NPC": "LANCE", "Especie": "Gyarados", "Nivel": 3, "Shiny": "No", "PS_Actual": "", "PS_Max": 40, "Estado": "", "Objeto_Equipado": "-", "Slot": "EQUIPO_1", "Idx_Ataque_1": 1, "Idx_Ataque_2": 5, "Idx_Ataque_3": 6, "Idx_Ataque_4": 3}, {"ID_NPC": "LANCE", "Especie": "Dragonite", "Nivel": 3, "Shiny": "Si", "PS_Actual": "", "PS_Max": 40, "Estado": "", "Objeto_Equipado": "-", "Slot": "EQUIPO_2", "Idx_Ataque_1": 1, "Idx_Ataque_2": 7, "Idx_Ataque_3": 8, "Idx_Ataque_4": 5}, {"ID_NPC": "LANCE", "Especie": "Charizard", "Nivel": 3, "Shiny": "No", "PS_Actual": "", "PS_Max": 40, "Estado": "", "Objeto_Equipado": "-", "Slot": "EQUIPO_3", "Idx_Ataque_1": 1, "Idx_Ataque_2": 8, "Idx_Ataque_3": 7, "Idx_Ataque_4": 3}, {"ID_NPC": "LANCE", "Especie": "Aerodactyl", "Nivel": 3, "Shiny": "No", "PS_Actual": "", "PS_Max": 40, "Estado": "", "Objeto_Equipado": "-", "Slot": "EQUIPO_4", "Idx_Ataque_1": 1, "Idx_Ataque_2": 6, "Idx_Ataque_3": 5, "Idx_Ataque_4": 4}, {"ID_NPC": "M.R.", "Especie": "Articuno", "Nivel": "Legendario", "Shiny": "No", "PS_Actual": "", "PS_Max": 50, "Estado": "", "Objeto_Equipado": "-", "Slot": "EQUIPO_1", "Idx_Ataque_1": 1, "Idx_Ataque_2": 2, "Idx_Ataque_3": 3, "Idx_Ataque_4": 6}, {"ID_NPC": "M.R.", "Especie": "Zapdos", "Nivel": "Legendario", "Shiny": "No", "PS_Actual": "", "PS_Max": 50, "Estado": "", "Objeto_Equipado": "-", "Slot": "EQUIPO_2", "Idx_Ataque_1": 1, "Idx_Ataque_2": 3, "Idx_Ataque_3": 7, "Idx_Ataque_4": 4}, {"ID_NPC": "M.R.", "Especie": "Moltres", "Nivel": "Legendario", "Shiny": "No", "PS_Actual": "", "PS_Max": 50, "Estado": "", "Objeto_Equipado": "-", "Slot": "EQUIPO_3", "Idx_Ataque_1": 1, "Idx_Ataque_2": 4, "Idx_Ataque_3": 2, "Idx_Ataque_4": 5}, {"ID_NPC": "M.R.", "Especie": "Mew", "Nivel": "Legendario", "Shiny": "Si", "PS_Actual": "", "PS_Max": 50, "Estado": "", "Objeto_Equipado": "-", "Slot": "EQUIPO_4", "Idx_Ataque_1": 1, "Idx_Ataque_2": 4, "Idx_Ataque_3": 5, "Idx_Ataque_4": 8}, {"ID_NPC": "M.R.", "Especie": "Mewtwo", "Nivel": "Legendario", "Shiny": "Si", "PS_Actual": "", "PS_Max": 50, "Estado": "", "Objeto_Equipado": "-", "Slot": "PC_1", "Idx_Ataque_1": 1, "Idx_Ataque_2": 5, "Idx_Ataque_3": 8, "Idx_Ataque_4": 7}]
+      },
+      combat: { allyId: 'PKM_021', allyShiny: true, allyMoves: null, enemyId: 'PKM_037', enemyShiny: true, enemyMoves: null, allyHp: 40, enemyHp: 15 }
+    };
+
+    const SYNC_CFG_KEY = 'pokerol_sync_cfg_v1';
+    let sbClient = null;
+    let sbChannel = null;
+    let syncTimer = null;
+    let isApplyingRemote = false;
+    let remoteVersion = 0;
+
+    function getSyncCfg() {
+      try {
+        return JSON.parse(localStorage.getItem(SYNC_CFG_KEY) || '{}');
+      } catch (e) {
+        return {};
+      }
+    }
+
+    function setSyncBadge(text, color) {
+      const el = document.getElementById('sync-status');
+      if (!el) return;
+      el.textContent = text;
+      el.style.borderColor = color || 'rgba(255,255,255,0.18)';
+      el.style.color = color || '#e2e8f0';
+    }
+
+    function openSyncModal() {
+      const cfg = getSyncCfg();
+      document.getElementById('sb-url-input').value = cfg.url || '';
+      document.getElementById('sb-key-input').value = cfg.key || '';
+      document.getElementById('sb-pin-input').value = cfg.pin || '';
+      document.getElementById('sync-modal').style.display = 'flex';
+    }
+
+    function closeSyncModal() {
+      document.getElementById('sync-modal').style.display = 'none';
+    }
+
+    function saveSyncConfig() {
+      const cfg = {
+        url: document.getElementById('sb-url-input').value.trim(),
+        key: document.getElementById('sb-key-input').value.trim(),
+        pin: document.getElementById('sb-pin-input').value.trim(),
+        room: document.getElementById('sync-room-id').value.trim() || 'kanto-1'
+      };
+      localStorage.setItem(SYNC_CFG_KEY, JSON.stringify(cfg));
+      closeSyncModal();
+      connectRoom();
+    }
+
+    function getSharedPayload() {
+      return {
+        selectedZoneId: state.selectedZoneId,
+        encounters: state.encounters,
+        sheets: state.sheets,
+        combat: state.combat
+      };
+    }
+
+    function applySharedPayload(payload) {
+      if (!payload || !payload.sheets) return;
+      isApplyingRemote = true;
+      try {
+        state.selectedZoneId = payload.selectedZoneId || state.selectedZoneId;
+        state.encounters = Array.isArray(payload.encounters) ? payload.encounters : state.encounters;
+        state.sheets = { ...state.sheets, ...payload.sheets };
+        if (payload.combat) state.combat = { ...state.combat, ...payload.combat };
+        localStorage.setItem('pokerol_kanto_v4', JSON.stringify(state));
+        renderAll();
+      } finally {
+        isApplyingRemote = false;
+      }
+    }
+
+    async function pushSharedState() {
+      if (!sbClient || isApplyingRemote) return;
+      const room = document.getElementById('sync-room-id').value.trim();
+      if (!room) return;
+      const cfg = getSyncCfg();
+      setSyncBadge('Guardando...', '#facc15');
+      const nextVer = (remoteVersion || 0) + 1;
+      const { error } = await sbClient
+        .from('campaigns')
+        .upsert({
+          id: room,
+          pin: cfg.pin || '',
+          version: nextVer,
+          state_json: getSharedPayload(),
+          updated_at: new Date().toISOString()
+        }, { onConflict: 'id' });
+      if (error) {
+        setSyncBadge('Error Sync', '#ef4444');
+        console.error('Supabase push error:', error);
+      } else {
+        remoteVersion = nextVer;
+        setSyncBadge('Sincronizado ✓', '#22c55e');
+      }
+    }
+
+    async function connectRoom() {
+      const cfg = getSyncCfg();
+      const roomInput = document.getElementById('sync-room-id');
+      const room = (roomInput.value || cfg.room || '').trim();
+      if (!room) {
+        setSyncBadge('Local', '#94a3b8');
+        return;
+      }
+      roomInput.value = room;
+      localStorage.setItem(SYNC_CFG_KEY, JSON.stringify({ ...cfg, room }));
+
+      if (!cfg.url || !cfg.key || !window.supabase) {
+        setSyncBadge('Configurar ⚙', '#facc15');
+        openSyncModal();
+        return;
+      }
+
+      sbClient = window.supabase.createClient(cfg.url, cfg.key);
+      setSyncBadge('Conectando...', '#38bdf8');
+
+      const { data, error } = await sbClient
+        .from('campaigns')
+        .select('*')
+        .eq('id', room)
+        .maybeSingle();
+
+      if (error) {
+        setSyncBadge('Error Conexión', '#ef4444');
+        console.error(error);
+        return;
+      }
+
+      if (data && data.state_json) {
+        if (data.pin && data.pin !== (cfg.pin || '')) {
+          setSyncBadge('PIN incorrecto', '#ef4444');
+          alert('Esta sala requiere PIN. Introdúcelo en ⚙ Sync.');
+          return;
+        }
+        remoteVersion = Number(data.version || 1);
+        applySharedPayload(data.state_json);
+        setSyncBadge('Sincronizado ✓', '#22c55e');
+      } else {
+        await pushSharedState();
+      }
+
+      if (sbChannel) {
+        sbClient.removeChannel(sbChannel);
+      }
+      sbChannel = sbClient
+        .channel('room-' + room)
+        .on('postgres_changes', {
+          event: '*',
+          schema: 'public',
+          table: 'campaigns',
+          filter: 'id=eq.' + room
+        }, payload => {
+          const row = payload.new;
+          if (!row || !row.state_json) return;
+          if (Number(row.version || 0) <= remoteVersion) return;
+          remoteVersion = Number(row.version || 0);
+          applySharedPayload(row.state_json);
+          setSyncBadge('Actualizado ✓', '#22c55e');
+        })
+        .subscribe();
+    }
+
+    function saveState() {
+      try { localStorage.setItem('pokerol_kanto_v4', JSON.stringify(state)); } catch (e) {}
+      if (!sbClient || isApplyingRemote) return;
+      clearTimeout(syncTimer);
+      syncTimer = setTimeout(() => { pushSharedState(); }, 450);
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem('pokerol_kanto_v4');
+        if (!raw) return;
+        const parsed = JSON.parse(raw);
+        if (parsed && parsed.sheets) {
+          state = { ...state, ...parsed, sheets: { ...state.sheets, ...parsed.sheets } };
+          // Normalize Tabla_Tipos values on load
+          const tt = state.sheets.Tabla_Tipos || {};
+          TYPES.forEach(a => {
+            if (!tt[a]) tt[a] = {};
+            TYPES.forEach(d => { tt[a][d] = normalizeEffectiveness(tt[a][d]); });
+          });
+          state.sheets.Tabla_Tipos = tt;
+          if (Array.isArray(state.sheets.Mapa_Zonas)) {
+            state.sheets.Mapa_Zonas = state.sheets.Mapa_Zonas.map((r, i) => normalizeZoneRow(r, i));
+          }
+          if (Array.isArray(state.sheets.Edificios)) {
+            state.sheets.Edificios = state.sheets.Edificios.map((r, i) => normalizeBuildingRow(r, i));
+          }
+        }
+      } catch (e) {}
+    }
+
+    function showTab(id, btn) {
+      document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+      document.querySelectorAll('nav button').forEach(b => b.classList.remove('active'));
+      document.getElementById('tab-' + id).classList.add('active');
+      if (btn) btn.classList.add('active');
+    }
+
+    function activeTrainer() {
+      return state.sheets.Entrenadores.find(t => t.id === state.activeTrainerId) || state.sheets.Entrenadores[0];
+    }
+
+    function setActiveTrainer(id) {
+      state.activeTrainerId = id;
+      saveState();
+      renderAll();
+    }
+
+    function updateTrainerCfg() {
+      const tr = activeTrainer();
+      tr.modo = document.getElementById('cfg-mode').value;
+      tr.reglas = document.getElementById('cfg-rules').value;
+      tr.coins = Number(document.getElementById('cfg-coins').value || 0);
+      saveState();
+      renderHeaderAndTrainer();
+      renderShop();
+    }
+
+    function adjustSkill(skill, delta) {
+      const tr = activeTrainer();
+      const s = tr.skills;
+      const sum = Object.values(s).reduce((a, b) => a + b, 0);
+      const next = s[skill] + delta;
+      if (next < 0 || next > 4) return;
+      if (delta > 0 && sum >= 10) return;
+      s[skill] = next;
+      saveState();
+      renderTrainer();
+    }
+
+    function rollDice(sides) { return Math.floor(Math.random() * sides) + 1; }
+
+    function rollFlee() {
+      const tr = activeTrainer();
+      const inst = tr.skills.Instinto;
+      const d = rollDice(20);
+      const mod = inst === 0 ? -999 : inst === 1 ? -2 : inst === 3 ? 2 : inst === 4 ? 4 : 0;
+      const total = d + mod;
+      const out = document.getElementById('roll-output');
+      out.innerHTML = inst === 0
+        ? `Instinto 0: No puedes huir de combates y Team Rocket siempre ataca.`
+        : `Huida 1d20=${d} ${mod >= 0 ? '+' : ''}${mod} = <strong>${total}</strong> (Nv1≥10, Nv2≥13, Nv3≥15, Leg≥18)`;
+    }
+
+    function rollSearch() {
+      const tr = activeTrainer();
+      const rast = tr.skills.Rastreo;
+      const zone = currentZone();
+      const maxSites = rast === 0 ? 1 : rast === 4 ? 3 : 2;
+      const used = tr.searchedTowns[zone.padre] || 0;
+      const out = document.getElementById('roll-output');
+      if (used >= maxSites) {
+        out.innerHTML = `Rastreo (${rast}): Ya agotaste el máximo de ${maxSites} búsquedas en ${zone.padre}.`;
+        return;
+      }
+      tr.searchedTowns[zone.padre] = used + 1;
+      const d = rollDice(20);
+      const mod = rast === 0 ? -4 : rast === 1 ? -2 : rast >= 3 ? 2 : 0;
+      const total = d + mod;
+      saveState();
+      out.innerHTML = `Rastreo (${used + 1}/${maxSites} en ${zone.padre}): 1d20=${d} ${mod >= 0 ? '+' : ''}${mod} = <strong>${total}</strong> → ${total > 10 ? '¡Objeto secreto encontrado!' : 'Nada por aquí.'}`;
+    }
+
+    function rollDiscount() {
+      const tr = activeTrainer();
+      const car = tr.skills.Carisma;
+      const d = rollDice(12);
+      const mod = car >= 4 ? 2 : car === 3 ? 1 : 0;
+      const total = d + mod;
+      const out = document.getElementById('roll-output');
+      out.innerHTML = `Carisma (${car}): 1d12=${d} + ${mod} = <strong>${total}</strong> → ${total > 8 ? '¡Descuento logrado (-20%)!' : 'Sin descuento.'}`;
+    }
+
+    function currentZone() {
+      return state.sheets.Mapa_Zonas.find(z => z.id === state.selectedZoneId) || state.sheets.Mapa_Zonas[0];
+    }
+
+    function renderHeaderAndTrainer() {
+      const tr = activeTrainer();
+      const sel = document.getElementById('active-trainer-select');
+      sel.innerHTML = state.sheets.Entrenadores.map(t => `<option value="${t.id}" ${t.id === tr.id ? 'selected' : ''}>${t.nombre} (${t.modo})</option>`).join('');
+      document.getElementById('hdr-mode').textContent = `${tr.modo} · ${tr.reglas}`;
+      document.getElementById('hdr-coins').textContent = `${tr.coins} Pc`;
+      document.getElementById('hdr-counts').textContent = `${state.sheets.Catalogo_Pokemon.length} Pokémon · ${state.sheets.Catalogo_Ataques.length} Ataques · 12 Pestañas`;
+
+      document.getElementById('cfg-mode').value = tr.modo;
+      document.getElementById('cfg-rules').value = tr.reglas;
+      document.getElementById('cfg-coins').value = tr.coins;
+
+      const sum = Object.values(tr.skills).reduce((a, b) => a + b, 0);
+      document.getElementById('skills-panel').innerHTML = Object.entries(tr.skills).map(([k, v]) => `
+        <div class="stat-box">
+          <div class="row" style="justify-content:space-between">
+            <strong>${k}</strong>
+            <div class="row">
+              <button class="btn secondary" onclick="adjustSkill('${k}', -1)">-</button>
+              <strong>${v}</strong>
+              <button class="btn secondary" onclick="adjustSkill('${k}', 1)">+</button>
+            </div>
+          </div>
+          <div class="muted">Puntos asignados: ${sum}/10 (máx. 4)</div>
+        </div>
+      `).join('');
+
+      const pkmList = state.sheets.Pokemon_Entrenadores.filter(p => (p.ID_Entrenador || p.trainerId) === tr.id);
+      document.getElementById('trainer-pokemon-list').innerHTML = pkmList.map((pe, idx) => {
+        const base = findBasePokemon(pe.Especie || pe.pkmId);
+        const isShiny = parseShinyFlag(pe.Shiny ?? pe.shiny);
+        const psMax = Number(pe.PS_Max || base.ps);
+        const psAct = (pe.PS_Actual === '' || pe.PS_Actual == null) ? psMax : Number(pe.PS_Actual);
+        const star = isShiny ? `<span class="shiny-badge">✦ SHINY</span>` : '';
+        const moves = resolveRosterMoves(base, pe);
+        return `
+          <div class="stat-box ${isShiny ? 'shiny-card' : ''}">
+            <div class="row" style="justify-content:space-between">
+              <strong>${pe.Mote || pe.mote || base.nombre}</strong>
+              <div class="row">
+                <span class="pill">${pe.Slot || 'EQUIPO'}</span>
+                ${star}
+              </div>
+            </div>
+            <div class="muted">${base.nombre} · Nv.${pe.Nivel || base.nivel} · ${base.tipo1} · PS ${psAct}/${psMax}</div>
+            <div class="muted">Obj: ${pe.Objeto_Equipado || '-'} · Ataques: ${moves.join(', ')}</div>
+            <button class="btn secondary" style="margin-top:6px" onclick="sendRosterToCombat('ally', 'trainer', ${idx})">A Combate</button>
+          </div>
+        `;
+      }).join('') || '<div class="muted">Sin Pokémon en equipo.</div>';
+
+      const inv = state.sheets.Inventario_Entrenadores.filter(i => i.trainerId === tr.id);
+      document.getElementById('inventory-list').innerHTML = inv.map(i => {
+        const item = state.sheets.Catalogo_Objetos.find(o => o.id === i.itemId) || { nombre: i.itemId };
+        return `<span class="pill">${item.nombre} ×${i.qty}</span>`;
+      }).join('') || '<span class="muted">Mochila vacía.</span>';
+    }
+
+    function uploadMapImage(input) {
+      const file = input.files && input.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        const img = document.getElementById('map-bg-img');
+        img.src = reader.result;
+        img.style.display = 'block';
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function renderMap() {
+      const stage = document.getElementById('map-stage');
+      const svg = document.getElementById('map-lines');
+      stage.querySelectorAll('.pin').forEach(el => el.remove());
+      const zones = state.sheets.Mapa_Zonas;
+      const byId = Object.fromEntries(zones.map(z => [z.id, z]));
+
+      let lines = '';
+      zones.forEach(z => {
+        (z.conn || []).forEach(targetId => {
+          const t = byId[targetId];
+          if (t) lines += `<line x1="${z.x}" y1="${z.y * 0.5}" x2="${t.x}" y2="${t.y * 0.5}" stroke="#38bdf8" stroke-width="2.5" stroke-dasharray="6,4" opacity="0.7" />`;
+        });
+      });
+      svg.innerHTML = lines;
+
+      zones.forEach(z => {
+        const pin = document.createElement('button');
+        pin.className = `pin ${z.tipo === 'Pueblo' ? 'pueblo' : ''} ${z.id === state.selectedZoneId ? 'selected' : ''}`;
+        pin.style.left = (z.x / 10) + '%';
+        pin.style.top = (z.y / 5) + '%';
+        pin.textContent = z.nombre;
+        pin.onclick = () => {
+          state.selectedZoneId = z.id;
+          state.encounters = [];
+          saveState();
+          renderMap();
+          renderZonePanel();
+        };
+        stage.appendChild(pin);
+      });
+      renderZonePanel();
+    }
+
+    function getZoneBuildings(z) {
+      const linkedIds = Array.isArray(z.edificios) ? z.edificios : [];
+      const seen = new Set();
+      const res = [];
+      state.sheets.Edificios.forEach(raw => {
+        const e = normalizeBuildingRow(raw, 0);
+        if (e.zona === z.id || linkedIds.includes(e.id)) {
+          if (!seen.has(e.id)) {
+            seen.add(e.id);
+            res.push(e);
+          }
+        }
+      });
+      return res;
+    }
+
+    function enterBuilding(buildingId) {
+      const raw = state.sheets.Edificios.find(b => (b.id || b.ID_Edificio) === buildingId);
+      if (!raw) return;
+      const b = normalizeBuildingRow(raw, 0);
+      document.getElementById('interior-title').textContent = `${b.id.replace(/_/g, ' ')}`;
+      const img = document.getElementById('interior-img');
+      if (b.interior_url) {
+        img.src = b.interior_url;
+        img.style.display = 'block';
+        img.onerror = () => { img.style.display = 'none'; };
+      } else {
+        img.style.display = 'none';
+      }
+      document.getElementById('interior-desc').textContent = b.desc || 'Sin descripción adicional.';
+      document.getElementById('interior-meta').textContent = `NPC: ${b.npc} · Objeto secreto: ${b.secreto}`;
+
+      const npcIds = b.npc && b.npc !== '-' ? b.npc.split(';').map(s => s.trim()).filter(Boolean) : [];
+      const npcButtons = npcIds.map(nid =>
+        `<button class="btn danger" onclick="challengeNpcFromModal('${nid}')">⚔ Desafiar a ${nid}</button>`
+      ).join(' ');
+
+      document.getElementById('interior-actions').innerHTML = `
+        <div class="row">
+          ${npcButtons}
+          ${b.secreto !== '-' ? `<button class="btn secondary" onclick="rollSearch()">🔍 Investigar (1d20)</button>` : ''}
+        </div>
+        <button class="btn" onclick="closeInteriorModal()">Salir</button>
+      `;
+      document.getElementById('interior-modal').style.display = 'flex';
+    }
+
+    function closeInteriorModal() {
+      document.getElementById('interior-modal').style.display = 'none';
+    }
+
+    function challengeNpcFromModal(npcId) {
+      closeInteriorModal();
+      const idx = state.sheets.Pokemon_NPC.findIndex(r => (r.ID_NPC || r.npcId) === npcId);
+      const npcSel = document.getElementById('enemy-npc-select');
+      if (npcSel) npcSel.value = npcId;
+      if (idx >= 0) {
+        sendRosterToCombat('enemy', 'npc', idx);
+      } else {
+        renderCombat();
+        showTab('combat', document.querySelectorAll('nav button')[2]);
+      }
+    }
+
+    function renderZonePanel() {
+      const z = normalizeZoneRow(currentZone(), 0);
+      document.getElementById('zone-title').textContent = z.nombre;
+      const extraMeta = [
+        `Padre: ${z.padre}`,
+        `Terreno: ${z.tipo}`,
+        z.habilidades ? `Habilidades: ${z.habilidades}` : '',
+        `Tienda: ${z.tienda || 'Ninguna'}`,
+        z.objetoRuta ? `Objeto ruta: ${z.objetoRuta}` : ''
+      ].filter(Boolean).join(' · ');
+      document.getElementById('zone-meta').textContent = extraMeta;
+
+      const extImg = document.getElementById('zone-exterior-img');
+      if (z.imagen_url) {
+        extImg.src = z.imagen_url;
+        extImg.style.display = 'block';
+      } else {
+        extImg.style.display = 'none';
+      }
+
+      const edList = getZoneBuildings(z);
+      document.getElementById('zone-buildings').innerHTML = edList.length
+        ? edList.map(e => {
+            const hasInterior = Boolean(e.interior_url) || /GIMNASIO|LIGA|LABORATORIO|OFICINA|MUSEO|ZONA_EMBRUJADA|LEGENDARIO/i.test(e.id);
+            const btnLabel = e.interior_url ? '🖼 Entrar' : 'Entrar';
+            return `
+              <div class="row" style="justify-content:space-between;margin-bottom:6px;padding-bottom:6px;border-bottom:1px solid rgba(255,255,255,0.06)">
+                <div style="flex:1">
+                  <strong>${e.id.replace(/_/g, ' ')}</strong>
+                  <div class="muted">${e.desc} (NPC: ${e.npc}, Secreto: ${e.secreto})</div>
+                </div>
+                <button class="btn ${hasInterior ? '' : 'secondary'}" onclick="enterBuilding('${e.id}')">${btnLabel}</button>
+              </div>
+            `;
+          }).join('')
+        : '<div class="muted">Sin edificios en esta zona.</div>';
+
+      renderEncounters();
+      renderShop();
+    }
+
+    function generateEncounters() {
+      const z = normalizeZoneRow(currentZone(), 0);
+      const targetCap = z.captureZoneId && z.captureZoneId !== '-' ? z.captureZoneId : z.id;
+      const pool = state.sheets.Captura.filter(c => (c.ID_Zona === targetCap || c.ID_Zona === z.id) && Number(c.Probabilidad) > 0);
+      const candidates = pool.length ? pool : state.sheets.Catalogo_Pokemon.slice(0, 12).map(p => ({ Pokemon: p.nombre, Probabilidad: 10 }));
+      const totalW = candidates.reduce((acc, c) => acc + Number(c.Probabilidad || 1), 0);
+
+      state.encounters = Array.from({ length: 4 }, () => {
+        let r = Math.random() * totalW;
+        let chosen = candidates[0].Pokemon;
+        for (const c of candidates) {
+          r -= Number(c.Probabilidad || 1);
+          if (r <= 0) { chosen = c.Pokemon; break; }
+        }
+        const pkm = state.sheets.Catalogo_Pokemon.find(p => p.nombre.toLowerCase() === chosen.toLowerCase()) || state.sheets.Catalogo_Pokemon[0];
+        const isShiny = Math.random() < 0.05; // 5% Shiny
+        return { pkm, shiny: isShiny };
+      });
+      renderEncounters();
+    }
+
+    function renderEncounters() {
+      const wrap = document.getElementById('encounters-list');
+      if (!state.encounters.length) {
+        wrap.innerHTML = '<div class="muted">Pulsa "Generar 4 Encuentros" para tirar en esta zona.</div>';
+        return;
+      }
+      wrap.innerHTML = state.encounters.map((enc, idx) => {
+        const star = enc.shiny ? `<span class="shiny-badge">✦ SHINY</span>` : '';
+        return `
+          <div class="stat-box ${enc.shiny ? 'shiny-card' : ''}">
+            <div class="row" style="justify-content:space-between">
+              <strong>${enc.pkm.nombre}</strong>
+              ${star}
+            </div>
+            <div class="muted">Nv.${enc.pkm.nivel} · ${enc.pkm.tipo1}${enc.pkm.tipo2 !== '-' ? '/' + enc.pkm.tipo2 : ''}</div>
+            <div class="row" style="margin-top:6px">
+              <button class="btn green" onclick="captureEncounter(${idx})">Capturar</button>
+              <button class="btn danger" onclick="sendToCombat('enemy', '${enc.pkm.id}', ${enc.shiny})">Combatir</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function captureEncounter(idx) {
+      const enc = state.encounters[idx];
+      if (!enc) return;
+      const tr = activeTrainer();
+      const zone = currentZone();
+      const forceShiny = document.getElementById('force-shiny-capture').checked;
+      const isShiny = enc.shiny || forceShiny;
+
+      if (tr.reglas === 'Nuzlocke') {
+        const countInRoute = state.sheets.Pokemon_Entrenadores.filter(p => p.trainerId === tr.id && p.rutaPadre === zone.padre).length;
+        if (countInRoute >= 2) {
+          alert(`Regla Nuzlocke: ya alcanzaste el máximo de 2 Pokémon en ${zone.padre}.`);
+          return;
+        }
+      }
+      let mote = '';
+      if (tr.reglas === 'Nuzlocke') {
+        mote = prompt(`Mote obligatorio (Nuzlocke) para ${enc.pkm.nombre}${isShiny ? ' ✦ Shiny' : ''}:`) || '';
+        if (!mote.trim()) { alert('En modo Nuzlocke el mote es obligatorio.'); return; }
+      }
+      state.sheets.Pokemon_Entrenadores.push({
+        ID_Entrenador: tr.id,
+        Mote: mote.trim() || enc.pkm.nombre,
+        Especie: enc.pkm.nombre,
+        Nivel: enc.pkm.nivel,
+        Shiny: isShiny ? 'Si' : 'No',
+        PS_Actual: enc.pkm.ps,
+        PS_Max: enc.pkm.ps,
+        Estado: '',
+        Objeto_Equipado: '-',
+        Slot: 'PC_1',
+        Idx_Ataque_1: 1,
+        Idx_Ataque_2: 2,
+        Idx_Ataque_3: 3,
+        Idx_Ataque_4: 4,
+        Ruta_Padre: zone.padre
+      });
+      saveState();
+      renderHeaderAndTrainer();
+      alert(`¡Capturado ${enc.pkm.nombre}${isShiny ? ' ✦ SHINY' : ''}!`);
+    }
+
+    function renderShop() {
+      const z = currentZone();
+      const wrap = document.getElementById('zone-shop');
+      if (!z.tienda) {
+        wrap.innerHTML = '<div class="muted">Este sendero no tiene tienda.</div>';
+        return;
+      }
+      const tr = activeTrainer();
+      const discount = tr.skills.Carisma >= 3 ? 0.85 : 1;
+      const items = state.sheets.Catalogo_Objetos.filter(o => !o.tienda || o.tienda <= z.tienda);
+      wrap.innerHTML = items.map(o => {
+        const price = Math.round(Number(o.precio || 200) * discount);
+        return `
+          <div class="row" style="justify-content:space-between;margin-bottom:6px">
+            <div><strong>${o.nombre}</strong> <span class="muted">(${o.efecto})</span></div>
+            <button class="btn" onclick="buyItem('${o.id}', ${price})">Comprar (${price} Pc)</button>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function buyItem(itemId, price) {
+      const tr = activeTrainer();
+      if (tr.coins < price) { alert('No tienes suficientes Pc.'); return; }
+      tr.coins -= price;
+      const existing = state.sheets.Inventario_Entrenadores.find(i => i.trainerId === tr.id && i.itemId === itemId);
+      if (existing) existing.qty += 1;
+      else state.sheets.Inventario_Entrenadores.push({ trainerId: tr.id, itemId, qty: 1 });
+      saveState();
+      renderHeaderAndTrainer();
+      renderShop();
+    }
+
+
+    function sendRosterToCombat(side, source, index) {
+      const list = source === 'npc'
+        ? state.sheets.Pokemon_NPC
+        : state.sheets.Pokemon_Entrenadores.filter(p => (p.ID_Entrenador || p.trainerId) === activeTrainer().id);
+      const row = list[index];
+      if (!row) return;
+      const base = findBasePokemon(row.Especie || row.pkmId);
+      const isShiny = parseShinyFlag(row.Shiny ?? row.shiny);
+      const psMax = Number(row.PS_Max || base.ps);
+      const psAct = (row.PS_Actual === '' || row.PS_Actual == null) ? psMax : Number(row.PS_Actual);
+      const moves = resolveRosterMoves(base, row);
+      if (side === 'ally') {
+        state.combat.allyId = base.id;
+        state.combat.allyShiny = isShiny;
+        state.combat.allyHp = psAct;
+        state.combat.allyMoves = moves;
+      } else {
+        state.combat.enemyId = base.id;
+        state.combat.enemyShiny = isShiny;
+        state.combat.enemyHp = psAct;
+        state.combat.enemyMoves = moves;
+      }
+      saveState();
+      renderCombat();
+      showTab('combat', document.querySelectorAll('nav button')[2]);
+    }
+
+    function renderNpcRosterButtons() {
+      const npcSel = document.getElementById('enemy-npc-select');
+      if (!npcSel) return;
+      const npcId = npcSel.value;
+      const wrap = document.getElementById('enemy-npc-roster');
+      const rows = state.sheets.Pokemon_NPC
+        .map((r, idx) => ({ r, idx }))
+        .filter(item => (item.r.ID_NPC || item.r.npcId) === npcId);
+      wrap.innerHTML = rows.map(({ r, idx }) => {
+        const isShiny = parseShinyFlag(r.Shiny);
+        return `<button class="btn secondary" onclick="sendRosterToCombat('enemy', 'npc', ${idx})">${r.Especie} (${r.Slot})${isShiny ? ' ✦' : ''}</button>`;
+      }).join('');
+    }
+
+    function sendToCombat(side, pkmId, shiny) {
+      const pkm = state.sheets.Catalogo_Pokemon.find(p => p.id === pkmId) || state.sheets.Catalogo_Pokemon[0];
+      if (side === 'ally') {
+        state.combat.allyId = pkm.id;
+        state.combat.allyShiny = !!shiny;
+        state.combat.allyHp = pkm.ps;
+        state.combat.allyMoves = null;
+      } else {
+        state.combat.enemyId = pkm.id;
+        state.combat.enemyShiny = !!shiny;
+        state.combat.enemyHp = pkm.ps;
+        state.combat.enemyMoves = null;
+      }
+      saveState();
+      renderCombat();
+      showTab('combat', document.querySelectorAll('nav button')[2]);
+    }
+
+    function loadCombatSide(side) {
+      const selId = side === 'ally' ? 'ally-pkm-select' : 'enemy-pkm-select';
+      const pkmId = document.getElementById(selId).value;
+      sendToCombat(side, pkmId, false);
+    }
+
+    function getEffectiveness(atkType, defPkm) {
+      const tt = state.sheets.Tabla_Tipos;
+      const e1 = (tt[atkType] && tt[atkType][defPkm.tipo1]) || 'NEUTRO';
+      const m1 = effectivenessMultiplier(e1);
+      if (defPkm.tipo2 && defPkm.tipo2 !== '-') {
+        const e2 = (tt[atkType] && tt[atkType][defPkm.tipo2]) || 'NEUTRO';
+        const m2 = effectivenessMultiplier(e2);
+        const prod = m1 * m2;
+        if (prod === 0) return { label: 'NO GOLPEA', mult: 0 };
+        if (prod < 1) return { label: 'MITAD', mult: prod };
+        if (e1 === 'DADO' || e2 === 'DADO') return { label: 'DADO', mult: 1.5 };
+        return { label: 'NEUTRO', mult: 1 };
+      }
+      return { label: normalizeEffectiveness(e1), mult: m1 };
+    }
+
+    function renderCombat() {
+      const mode = document.getElementById('dice-mode').value;
+      document.getElementById('manual-dice-box').style.display = mode === 'manual' ? 'flex' : 'none';
+
+      const opts = state.sheets.Catalogo_Pokemon.map(p => `<option value="${p.id}">#${p.dex} ${p.nombre} (Nv.${p.nivel})</option>`).join('');
+      const allySel = document.getElementById('ally-pkm-select');
+      const enemySel = document.getElementById('enemy-pkm-select');
+      allySel.innerHTML = opts;
+      enemySel.innerHTML = opts;
+      allySel.value = state.combat.allyId;
+      enemySel.value = state.combat.enemyId;
+
+      const ally = state.sheets.Catalogo_Pokemon.find(p => p.id === state.combat.allyId) || state.sheets.Catalogo_Pokemon[0];
+      const enemy = state.sheets.Catalogo_Pokemon.find(p => p.id === state.combat.enemyId) || state.sheets.Catalogo_Pokemon[0];
+
+      document.getElementById('ally-combat-card').innerHTML = `
+        <div class="stat-box ${state.combat.allyShiny ? 'shiny-card' : ''}">
+          <strong>${ally.nombre}</strong> ${state.combat.allyShiny ? '<span class="shiny-badge">✦ SHINY</span>' : ''}
+          <div class="muted">PS: ${state.combat.allyHp}/${ally.ps} · Vel: ${ally.vel} · DefF: ${ally.defF} · DefE: ${ally.defE}</div>
+        </div>
+      `;
+      document.getElementById('enemy-combat-card').innerHTML = `
+        <div class="stat-box ${state.combat.enemyShiny ? 'shiny-card' : ''}">
+          <strong>${enemy.nombre}</strong> ${state.combat.enemyShiny ? '<span class="shiny-badge">✦ SHINY</span>' : ''}
+          <div class="muted">PS: ${state.combat.enemyHp}/${enemy.ps} · Vel: ${enemy.vel} · DefF: ${enemy.defF} · DefE: ${enemy.defE}</div>
+        </div>
+      `;
+
+      const npcSel = document.getElementById('enemy-npc-select');
+      const npcIds = [...new Set(state.sheets.Pokemon_NPC.map(r => r.ID_NPC || r.npcId).filter(Boolean))];
+      const prevNpc = npcSel.value;
+      npcSel.innerHTML = npcIds.map(id => `<option value="${id}">${id}</option>`).join('');
+      if (prevNpc && npcIds.includes(prevNpc)) npcSel.value = prevNpc;
+      renderNpcRosterButtons();
+
+      const moveSel = document.getElementById('combat-move-select');
+      const activeMoves = (state.combat.allyMoves && state.combat.allyMoves.length) ? state.combat.allyMoves : (ally.ataques || []);
+      moveSel.innerHTML = activeMoves.map(a => `<option value="${a}">${a}</option>`).join('');
+    }
+
+    function parseDiceMax(expr) {
+      const m = String(expr || '').match(/(\d+)d(\d+)/i);
+      if (!m) return 0;
+      return Number(m[1]) * Number(m[2]);
+    }
+
+    function executeAttack() {
+      const ally = state.sheets.Catalogo_Pokemon.find(p => p.id === state.combat.allyId) || state.sheets.Catalogo_Pokemon[0];
+      const enemy = state.sheets.Catalogo_Pokemon.find(p => p.id === state.combat.enemyId) || state.sheets.Catalogo_Pokemon[0];
+      const moveName = document.getElementById('combat-move-select').value;
+      const atk = state.sheets.Catalogo_Ataques.find(a => a.ataque === moveName) || { tipo: ally.tipo1, clase: 'Físico', d1: '1d6', d2: '2d6', d3: '3d6', dL: '3d8 + 2', prec: 0 };
+
+      const mode = document.getElementById('dice-mode').value;
+      const accRoll = mode === 'manual' ? Number(document.getElementById('manual-acc').value || 0) : rollDice(100);
+      const eff = getEffectiveness(atk.tipo, enemy);
+
+      const levelDiceExpr = ally.nivel === 'Legendario' ? atk.dL : ally.nivel === 3 ? atk.d3 : ally.nivel === 2 ? atk.d2 : atk.d1;
+      const maxD = parseDiceMax(levelDiceExpr);
+      let baseDmg = mode === 'manual'
+        ? Number(document.getElementById('manual-dmg').value || 0)
+        : (maxD > 0 ? rollDice(maxD) : 0);
+
+      let extraTypeDmg = 0;
+      if (eff.label === 'DADO') {
+        extraTypeDmg = mode === 'manual' ? Number(document.getElementById('manual-type').value || 0) : rollDice(ally.nivel === 'Legendario' ? 8 : 6);
+      }
+
+      const modPoke = atk.clase === 'Especial' ? ally.atqE : ally.atqF;
+      let finalDmg = Math.round((baseDmg + extraTypeDmg + modPoke) * eff.mult);
+      if (eff.label === 'NO GOLPEA') finalDmg = 0;
+      else if (finalDmg < 1) finalDmg = 1;
+
+      const hit = atk.prec === 'AUTO' || accRoll >= 15;
+      const log = document.getElementById('combat-log');
+      if (!hit) {
+        log.innerHTML = `<div>${ally.nombre} usó <strong>${moveName}</strong> (1d100=${accRoll}) → <strong>FALLÓ</strong>.</div>` + log.innerHTML;
+        return;
+      }
+      state.combat.enemyHp = Math.max(0, state.combat.enemyHp - finalDmg);
+      saveState();
+      renderCombat();
+      log.innerHTML = `<div>${ally.nombre} usó <strong>${moveName}</strong> [${atk.tipo} · ${eff.label}] · Dados=${baseDmg}+Tipo=${extraTypeDmg}+Mod=${modPoke} → <strong>${finalDmg} daño</strong> (Rival PS: ${state.combat.enemyHp}/${enemy.ps}).</div>` + log.innerHTML;
+    }
+
+    function renderTypeChart() {
+      const tt = state.sheets.Tabla_Tipos;
+      let html = '<table><thead><tr><th>Atq \ Def</th>' + TYPES.map(t => `<th>${t.slice(0,3)}</th>`).join('') + '</tr></thead><tbody>';
+      TYPES.forEach(a => {
+        html += `<tr><th>${a}</th>`;
+        TYPES.forEach(d => {
+          const v = normalizeEffectiveness(tt[a] && tt[a][d]);
+          const cls = v === 'NO GOLPEA' ? 'eff-nogolpea' : v === 'MITAD' ? 'eff-mitad' : v === 'DADO' ? 'eff-dado' : '';
+          const short = v === 'NO GOLPEA' ? 'NO GOLPEA' : v === 'MITAD' ? 'MITAD' : v === 'DADO' ? 'DADO' : '·';
+          html += `<td class="${cls}">${short}</td>`;
+        });
+        html += '</tr>';
+      });
+      html += '</tbody></table>';
+      document.getElementById('type-chart-wrap').innerHTML = html;
+    }
+
+    function parseCSVLine(line) {
+      const res = [];
+      let cur = '', inQ = false;
+      for (let i = 0; i < line.length; i++) {
+        const ch = line[i];
+        if (ch === '"') {
+          if (inQ && line[i + 1] === '"') { cur += '"'; i++; }
+          else inQ = !inQ;
+        } else if (ch === ',' && !inQ) {
+          res.push(cur.trim());
+          cur = '';
+        } else {
+          cur += ch;
+        }
+      }
+      res.push(cur.trim());
+      return res;
+    }
+
+    function parseCSV(text) {
+      const lines = text.trim().split(/\r?\n/).filter(Boolean);
+      if (lines.length < 2) return [];
+      const headers = parseCSVLine(lines[0]);
+      return lines.slice(1).map(line => {
+        const cols = parseCSVLine(line);
+        const obj = {};
+        headers.forEach((h, i) => { obj[h] = (cols[i] ?? '').trim(); });
+        return obj;
+      });
+    }
+
+    function applyImportedSheet(name, rows) {
+      if (name === 'Tabla_Tipos') {
+        const tt = buildDefaultTypeMatrix();
+        rows.forEach(r => {
+          const atq = r.Tipo_Ataque || r.Atacante || r.Tipo;
+          const def = r.Tipo_Defensor || r.Defensor;
+          const eff = r.Efectividad || r.Valor;
+          if (atq && def && tt[atq]) tt[atq][def] = normalizeEffectiveness(eff);
+        });
+        state.sheets.Tabla_Tipos = tt;
+      } else if (name === 'Pokemon_NPC') {
+        state.sheets[name] = rows.map(r => normalizeRosterRow(r, 'npc'));
+      } else if (name === 'Pokemon_Entrenadores') {
+        state.sheets[name] = rows.map(r => normalizeRosterRow(r, 'trainer'));
+      } else if (name === 'Mapa_Zonas') {
+        state.sheets[name] = rows.map((r, i) => normalizeZoneRow(r, i));
+        if (state.sheets[name].length && !state.sheets[name].some(z => z.id === state.selectedZoneId)) {
+          state.selectedZoneId = state.sheets[name][0].id;
+        }
+      } else if (name === 'Edificios') {
+        state.sheets[name] = rows.map((r, i) => normalizeBuildingRow(r, i));
+      } else {
+        state.sheets[name] = rows;
+      }
+      saveState();
+      renderAll();
+      alert(`Pestaña ${name} actualizada (${Array.isArray(rows) ? rows.length : 'OK'}).`);
+    }
+
+    function importSheetCSVText(name) {
+      const ta = document.getElementById('csv-ta-' + name);
+      if (!ta || !ta.value.trim()) return;
+      applyImportedSheet(name, parseCSV(ta.value));
+    }
+
+    async function fetchSheetURL(name) {
+      const inp = document.getElementById('csv-url-' + name);
+      if (!inp || !inp.value.trim()) return;
+      const res = await fetch(inp.value.trim());
+      const txt = await res.text();
+      applyImportedSheet(name, parseCSV(txt));
+    }
+
+    function exportSheetJSON(name) {
+      const blob = new Blob([JSON.stringify(state.sheets[name], null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `${name}.json`;
+      a.click();
+    }
+
+    function exportAllBundle() {
+      const blob = new Blob([JSON.stringify(state.sheets, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'PokeRol_12_Pestanas_Bundle.json';
+      a.click();
+    }
+
+    function resetDemoData() {
+      localStorage.removeItem('pokerol_kanto_v4');
+      location.reload();
+    }
+
+    function renderSheetsManager() {
+      document.getElementById('sheets-manager').innerHTML = SHEET_NAMES.map(name => {
+        const data = state.sheets[name];
+        const count = Array.isArray(data) ? `${data.length} filas` : 'Matriz 17×17';
+        return `
+          <div class="card">
+            <div class="row" style="justify-content:space-between;margin-bottom:6px">
+              <strong>${name}</strong>
+              <span class="pill">${count}</span>
+            </div>
+            <div class="row" style="margin-bottom:6px">
+              <input id="csv-url-${name}" placeholder="URL CSV (output=csv)" style="flex:1" />
+              <button class="btn secondary" onclick="fetchSheetURL('${name}')">Cargar URL</button>
+            </div>
+            <textarea id="csv-ta-${name}" placeholder="Pega aquí CSV de ${name}..."></textarea>
+            <div class="row" style="margin-top:6px">
+              <button class="btn" onclick="importSheetCSVText('${name}')">Importar CSV</button>
+              <button class="btn secondary" onclick="exportSheetJSON('${name}')">Exportar JSON</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderAll() {
+      renderHeaderAndTrainer();
+      renderMap();
+      renderCombat();
+      renderTypeChart();
+      renderSheetsManager();
+    }
+
+    loadState();
+    renderAll();
+    (function initSyncBoot() {
+      const cfg = getSyncCfg();
+      if (cfg.room) document.getElementById('sync-room-id').value = cfg.room;
+      if (cfg.url && cfg.key && cfg.room) connectRoom();
+    })();
+  </script>
+</body>
+</html>
