@@ -399,6 +399,10 @@
         <h2>Importación / Exportación por Pestaña Independiente (12 Pestañas)</h2>
         <p class="muted">Cada pestaña tiene su propio cargador CSV (archivo o URL <code>output=csv</code> de Google Sheets) y exportación JSON/CSV. También puedes guardar/restaurar un respaldo completo.</p>
         <div class="row">
+          <label class="btn green" style="cursor:pointer">
+            Subir varios CSV desde PC
+            <input type="file" accept=".csv,text/csv" multiple hidden onchange="importMultipleCSVFiles(this)" />
+          </label>
           <button class="btn" onclick="exportAllBundle()">Exportar Respaldo JSON (12 Pestañas)</button>
           <button class="btn secondary" onclick="resetDemoData()">Restaurar Base Inicial</button>
         </div>
@@ -1542,6 +1546,116 @@
       location.reload();
     }
 
+    function importSheetCSVFile(name, input) {
+      const file = input && input.files && input.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        const text = String(reader.result || '');
+        const ta = document.getElementById('csv-ta-' + name);
+        if (ta) ta.value = text;
+        applyImportedSheet(name, parseCSV(text));
+        input.value = '';
+      };
+      reader.readAsText(file, 'utf-8');
+    }
+
+    function matchSheetNameFromFilename(filename) {
+      const base = String(filename || '')
+        .replace(/\.[^.]+$/, '')
+        .toLowerCase()
+        .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+        .replace(/[^a-z0-9]+/g, '_');
+
+      const aliases = {
+        catalogo_pokemon: 'Catalogo_Pokemon',
+        pokemon: 'Catalogo_Pokemon',
+        catalogo_ataques: 'Catalogo_Ataques',
+        ataques: 'Catalogo_Ataques',
+        tabla_tipos: 'Tabla_Tipos',
+        tipos: 'Tabla_Tipos',
+        captura: 'Captura',
+        catalogo_objetos: 'Catalogo_Objetos',
+        objetos: 'Catalogo_Objetos',
+        entrenadores: 'Entrenadores',
+        pokemon_entrenadores: 'Pokemon_Entrenadores',
+        inventario_entrenadores: 'Inventario_Entrenadores',
+        inventario: 'Inventario_Entrenadores',
+        mapa_zonas: 'Mapa_Zonas',
+        zonas: 'Mapa_Zonas',
+        edificios: 'Edificios',
+        npc: 'NPC',
+        pokemon_npc: 'Pokemon_NPC'
+      };
+
+      if (aliases[base]) return aliases[base];
+      const exact = SHEET_NAMES.find(s => s.toLowerCase() === base);
+      if (exact) return exact;
+      const partial = SHEET_NAMES.find(s => base.includes(s.toLowerCase()));
+      return partial || null;
+    }
+
+    function importMultipleCSVFiles(input) {
+      const files = Array.from((input && input.files) || []);
+      if (!files.length) return;
+      const matched = [];
+      const unmatched = [];
+
+      files.forEach(file => {
+        const sheetName = matchSheetNameFromFilename(file.name);
+        if (sheetName) matched.push({ file, sheetName });
+        else unmatched.push(file.name);
+      });
+
+      if (!matched.length) {
+        alert('No pude reconocer el nombre de ninguna pestaña en los archivos seleccionados.');
+        input.value = '';
+        return;
+      }
+
+      Promise.all(matched.map(({ file, sheetName }) => new Promise(resolve => {
+        const reader = new FileReader();
+        reader.onload = () => {
+          const text = String(reader.result || '');
+          const rows = parseCSV(text);
+          const ta = document.getElementById('csv-ta-' + sheetName);
+          if (ta) ta.value = text;
+          if (sheetName === 'Tabla_Tipos') {
+            const tt = buildDefaultTypeMatrix();
+            rows.forEach(r => {
+              const atq = r.Tipo_Ataque || r.Atacante || r.Tipo;
+              const def = r.Tipo_Defensor || r.Defensor;
+              const eff = r.Efectividad || r.Valor;
+              if (atq && def && tt[atq]) tt[atq][def] = normalizeEffectiveness(eff);
+            });
+            state.sheets.Tabla_Tipos = tt;
+          } else if (sheetName === 'Pokemon_NPC') {
+            state.sheets[sheetName] = rows.map(r => normalizeRosterRow(r, 'npc'));
+          } else if (sheetName === 'Pokemon_Entrenadores') {
+            state.sheets[sheetName] = rows.map(r => normalizeRosterRow(r, 'trainer'));
+          } else if (sheetName === 'Mapa_Zonas') {
+            state.sheets[sheetName] = rows.map((r, i) => normalizeZoneRow(r, i));
+            if (state.sheets[sheetName].length && !state.sheets[sheetName].some(z => z.id === state.selectedZoneId)) {
+              state.selectedZoneId = state.sheets[sheetName][0].id;
+            }
+          } else if (sheetName === 'Edificios') {
+            state.sheets[sheetName] = rows.map((r, i) => normalizeBuildingRow(r, i));
+          } else {
+            state.sheets[sheetName] = rows;
+          }
+          resolve(`${sheetName} (${rows.length} filas)`);
+        };
+        reader.readAsText(file, 'utf-8');
+      }))).then(results => {
+        saveState();
+        renderAll();
+        let msg = 'Importados:\n- ' + results.join('\n- ');
+        if (unmatched.length) msg += '\n\nNo reconocidos (impórtalos en su tarjeta): ' + unmatched.join(', ');
+        alert(msg);
+        input.value = '';
+      });
+    }
+
     function renderSheetsManager() {
       document.getElementById('sheets-manager').innerHTML = SHEET_NAMES.map(name => {
         const data = state.sheets[name];
@@ -1558,7 +1672,11 @@
             </div>
             <textarea id="csv-ta-${name}" placeholder="Pega aquí CSV de ${name}..."></textarea>
             <div class="row" style="margin-top:6px">
-              <button class="btn" onclick="importSheetCSVText('${name}')">Importar CSV</button>
+              <label class="btn green" style="cursor:pointer">
+                Subir CSV
+                <input type="file" accept=".csv,text/csv" hidden onchange="importSheetCSVFile('${name}', this)" />
+              </label>
+              <button class="btn" onclick="importSheetCSVText('${name}')">Importar Pegado</button>
               <button class="btn secondary" onclick="exportSheetJSON('${name}')">Exportar JSON</button>
             </div>
           </div>
